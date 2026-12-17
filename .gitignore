@@ -1,0 +1,10 @@
+node_modules/
+lib/
+dist/
+coverage/
+*.tsbuildinfo
+*.tgz
+.DS_Store
+*.log
+.dsh-code-index/
+.pnpm-store/

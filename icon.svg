@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Oath">
+  <!-- Original artwork for dsh-oath (MIT). -->
+  <path d="M12.5 19.5 10.5 34l7.5-4.5 7.5 4.5-2-14.5Z" fill="#2FA3A0"/>
+  <circle cx="18" cy="14.5" r="10.5" fill="#5B4BC4"/>
+  <circle cx="18" cy="14.5" r="7.75" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="1.25"/>
+  <path d="m13.4 14.8 3.3 3.4 6.1-6.7" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

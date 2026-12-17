@@ -1,0 +1,5 @@
+# Bundle patch layer: the row loads the package main entry as the Host half.
+# The row id and package name are the same plugin identity.
+- insert:
+    - id: dsh-oath
+      name: dsh-oath

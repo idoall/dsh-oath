@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Oath",
+    "description": "Oath — a DeepSeek Harness plugin for supervised long-running work: frozen objectives, deterministic acceptance, scope guardrails, and zero-history session relay. Initial scaffold; runtime features are not implemented yet."
+  }
+}
