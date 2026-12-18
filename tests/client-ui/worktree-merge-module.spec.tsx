@@ -1,4 +1,4 @@
-// 共享解耦（evidence/review-2026-12-17 §6.4）：工作树合并区拆到独立模块，
+// 共享解耦：工作树合并区拆到独立模块，
 // 待下线的旧入口 contextView 只从 worktreeMerge 导入复用、不再 re-export；Dock 不再依赖 contextView。
 import { Suspense, act, createElement as h, startTransition } from 'react'
 import { createRoot } from 'react-dom/client'

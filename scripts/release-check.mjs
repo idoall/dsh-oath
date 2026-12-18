@@ -13,7 +13,7 @@
  *   · **`dsh --dump-config` 默认不跑**（几秒且依赖 profile），`--with-dsh` 才加。
  *
  * 用法：
- *   node scripts/release-check.mjs            # 全部门禁 + 两条 demo 自检
+ *   node scripts/release-check.mjs            # 全部门禁
  *   node scripts/release-check.mjs --with-dsh # 另加 dsh --profile web --dump-config（只读）
  *   node scripts/release-check.mjs --list     # 只打印计划，不执行
  */
@@ -30,8 +30,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
  */
 export const REQUIRED_GATES = [
   { gate: 'check-docs', why: '当前文档完整、本地链接有效、历史设计档案清零' },
-  { gate: 'version-ssot', why: '支持区间只在 src/shared/version.ts 定义，package.json / README / PRODUCT 的派生副本一致' },
-  { gate: 'workflow-contract', why: 'CI/Release 固定 SHA、最小权限、OIDC、哈希、SBOM 与并发规则' },
+  { gate: 'version-ssot', why: '支持区间只在 src/shared/version.ts 定义，package.json / README 的派生副本一致' },
+  { gate: 'workflow-contract', why: 'CI/Publish 固定 SHA、最小权限与 OIDC 规则' },
   { gate: 'namespace-contract', why: '命名空间契约 11 个面（与参考插件并存的机械保障）' },
   { gate: 'tsc', why: '类型检查（exit 0 是底线，含 tests/**）' },
   { gate: 'oxlint', why: '风格与类型感知规则（必须 0 error）' },
@@ -41,8 +41,6 @@ export const REQUIRED_GATES = [
   { gate: 'non-gate-lanes', why: 'host / client / spike 三条非门禁 lane：与 4 条门禁 lane 严格互补，7 个 project 零重复零漏测' },
   { gate: 'css-closure', why: 'CSS 闭包：我们的样式出不去、别人的样式删了也影响不到我们（用户 2026-10-05）' },
   { gate: 'i18n-orphans', why: 'i18n 里没有孤儿键（删卡/删功能留下的死文案，用户 2026-10-06 三轮清掉 145 个）' },
-  { gate: 'demo-static', why: '交互 demo 的静态契约（id/class/讲解词）' },
-  { gate: 'demo-runtime', why: '交互 demo 的最小 DOM 桩真渲染' },
   { gate: 'release-ready', why: '发布就绪：临时探针已清零 + npm 发布前提齐备（探针还在时**就该红**）' },
 ]
 
@@ -73,8 +71,6 @@ export function planSteps(opts = {}) {
     { label: '非门禁 lane（host / client / spike）', gate: 'non-gate-lanes', command: 'pnpm run test:non-gate', expect: 'Test Files' },
     { label: 'CSS 闭包（出不去/进不来/自足）', gate: 'css-closure', command: 'node scripts/css-closure.mjs', expect: '✅ 通过' },
     { label: '孤儿 i18n 键（死文案）', gate: 'i18n-orphans', command: 'node scripts/i18n-orphans.mjs', expect: '✅ 通过' },
-    { label: 'demo 静态契约', gate: 'demo-static', command: 'node demo/check-static.mjs', expect: '__EXIT0__' },
-    { label: 'demo 真渲染', gate: 'demo-runtime', command: 'node demo/check-runtime.mjs', expect: '失败 0 项' },
     { label: '发布就绪（探针清零 + npm 前提）', gate: 'release-ready', command: 'node scripts/check-release-ready.mjs', expect: '✅ 发布就绪检查通过' },
   ]
   if (opts.withDsh === true) {

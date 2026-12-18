@@ -2,7 +2,7 @@
 /**
  * Regenerate every derived support-version copy from `src/shared/version.ts`:
  * package.json (`engines.dsh` + the DSH peer ranges) and the marked blocks in
- * README.md / README.zh.md / PRODUCT.md. Idempotent: a second run changes nothing.
+ * README.md / README.zh.md. Idempotent: a second run changes nothing.
  */
 import { syncVersionSsot } from './version-ssot.mjs'
 

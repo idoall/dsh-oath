@@ -8,7 +8,7 @@
 // 第三批 93 个，一共 145 个孤儿键）。这条门禁把"记住去删"变成机械判定。
 //
 // 判据（**故意的宽松方向**：宁可漏报，不可误报 —— 误删会让界面显示原始键名）：
-//   · 语料 = `src/` `tests/` `demo/` `scripts/` 的全部 ts/tsx/js/mjs（测试也算引用者：
+//   · 语料 = `src/` `tests/` `scripts/` 的全部 ts/tsx/js/mjs（测试也算引用者：
 //     有的键只被"这些字不该出现"的断言用着，那是有意义的用法）
 //   · **动态拼接**按三种写法认前缀并**整族放过**：`'prefix.'`、`` `prefix.${…}` ``、`t('prefix.' + x)`
 //     （`redline.err.*` 就是这么拼的 —— 第一版只认第一种，差点把 21 个错误码文案全判成孤儿）
@@ -32,7 +32,7 @@ function walk(dir, out = []) {
   return out
 }
 
-const files = [join(ROOT, 'src'), join(ROOT, 'tests'), join(ROOT, 'demo'), join(ROOT, 'scripts')].flatMap((d) => walk(d))
+const files = [join(ROOT, 'src'), join(ROOT, 'tests'), join(ROOT, 'scripts')].flatMap((d) => walk(d))
 const dict = readFileSync(I18N, 'utf8')
 const keys = [...new Set([...dict.matchAll(/^ {2}'([^']+)':/gm)].map((m) => m[1]))]
 const corpus = files.map((f) => readFileSync(f, 'utf8')).join('\n')
@@ -65,4 +65,4 @@ if (orphans.length > 0) {
   process.exit(1)
 }
 console.log(`✅ 通过：${keys.length} 个键全部有引用（或落在动态前缀族里）`)
-console.log('  · 语料范围：' + ['src', 'tests', 'demo', 'scripts'].map((d) => relative(ROOT, join(ROOT, d))).join(' / '))
+console.log('  · 语料范围：' + ['src', 'tests', 'scripts'].map((d) => relative(ROOT, join(ROOT, d))).join(' / '))

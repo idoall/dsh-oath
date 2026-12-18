@@ -2544,8 +2544,8 @@ const EVIDENCE_SCOPE = ['evidence/**'] as const
 
 // `kind:'docs'` 的判定不在这里：唯一那份白名单是 `shared/redline-card-plan` 的
 // `isDocsTaskChangeAllowed`（每条改动要么是 `.md` 文档，要么落在 `evidence/` 里）。
-// 旧的 `src/**`、`tests/**` 黑名单只挡两层目录，`scripts/**`、`package.json`、
-// `demo/**` 这些同样是产品代码的改动会全部放行（review-1 P3-5）。
+// 旧的 `src/**`、`tests/**` 黑名单只挡两层目录，`scripts/**`、`package.json`
+// 这些同样是产品代码的改动会全部放行（review-1 P3-5）。
 
 /**
  * 「改动全在 evidence/ 里」怎么改：按这条任务自己的 kind 说清它该动什么。
@@ -2859,7 +2859,7 @@ export async function taskAcceptanceOf(input: {
   }
   // 声明与事实不符：卡片说这条任务只写文档与证据，diff 却动了非文档。判定只有
   // 一份（`isDocsTaskChangeAllowed` 的白名单）：`.md` 文档或 `evidence/` 里的文件
-  // 之外的任何路径都算越界 —— 包括 `scripts/**`、`package.json`、`demo/**`。
+  // 之外的任何路径都算越界 —— 包括 `scripts/**`、`package.json`。
   if (taskKindOf(task) === 'docs') {
     const notDocs = changed.filter(path => !isDocsTaskChangeAllowed(path))
     if (notDocs.length > 0) {

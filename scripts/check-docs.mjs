@@ -31,8 +31,6 @@ export const REQUIRED_DOCS = Object.freeze([
   'docs/28-feature-point-card.md',
   // Which rule is enforced by which gate — the hole list, not a runtime constraint.
   'docs/27-rule-enforcement-table.md',
-  // Historical archive index (archived specs/logs are never runtime constraints).
-  'docs/archive/README.md',
 ])
 
 export const REMOVED_HISTORY = Object.freeze([
@@ -40,7 +38,6 @@ export const REMOVED_HISTORY = Object.freeze([
   'docs/04-roadmap.md', 'docs/05-test-plan.md', 'docs/06-orchestration.md',
   'docs/08-open-questions.md', 'docs/09-requirements-traceability.md',
   'docs/10-execution-checklist.md', 'docs/11-session-handoff.md', 'docs/16-current-decisions.md',
-  'demo/DESIGN-BRIEF.md', 'demo/V0-PROMPT.md', 'demo/screenshots/measure-log.md',
 ])
 
 /** All problems found under `root`; an empty array means the documents are closed. */

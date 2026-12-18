@@ -20,8 +20,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { REQUIRED_DOCS } from './check-docs.mjs'
 
-// Archived v4.1 budget checks (docs/23 & docs/24) were retired when those
-// historical specs moved to docs/archive/.
+// Legacy budget checks and their historical specs were removed from this repository.
 const MARKDOWN_LINK = /\[[^\]]*\]\(([^)]+)\)/g
 /** Placeholder forms only: a bare `TODO` is the ledger's status enum. */
 const PLACEHOLDER = /\b(?:TBD|FIXME)\b|\bTODO\s*[:：(（]|待定|待补充|待填充/

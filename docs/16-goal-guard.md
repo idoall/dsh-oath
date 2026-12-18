@@ -1,7 +1,6 @@
 # 锚定会话与目标守卫（当前实现）
 
-> 参考文档，非运行期约束。历史版本（含独立评估器、每轮短锚点、旁路评估、收尾拉回）
-> 已删除；旧稿见 [docs/archive/17-goal-supervisor-design-history.md](<archive/17-goal-supervisor-design-history.md>)。
+> 参考文档，非运行期约束。
 
 锚定会话是「带着冻结规则的一次新对话」。它有三种用法，**默认关闭、按次选择**：
 

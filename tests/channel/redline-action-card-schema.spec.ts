@@ -1,8 +1,7 @@
 /**
  * The supervised-handoff Action Card schema is the ONE truth the Host kind, the
  * client body and the pre-flight adapter share. These assertions come from the
- * requirement table (`evidence/action-card-launch/requirement-table.md`,
- * cells S1–S9), never from the implementation they catch.
+ * requirement cells S1–S9, never from the implementation they catch.
  */
 import assert from 'node:assert/strict'
 import { isAbsolute } from 'node:path'

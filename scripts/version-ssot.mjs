@@ -10,7 +10,7 @@
  *
  * Read-only except for `syncVersionSsot`, which rewrites only the declared
  * derived places: package.json engines/peers and the marked blocks in
- * README.md / README.zh.md / PRODUCT.md.
+ * README.md / README.zh.md.
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const SSOT_MODULE = 'src/shared/version.ts'
 export const BASELINE_FIXTURE = 'tests/host/fixtures/version/homes/baseline/profiles/node_modules/@deepseek-ai/dsh/package.json'
-export const MARKED_DOCS = ['README.md', 'README.zh.md', 'PRODUCT.md']
+export const MARKED_DOCS = ['README.md', 'README.zh.md']
 export const RANGE_START = '<!-- dsh-range:start -->'
 export const RANGE_END = '<!-- dsh-range:end -->'
 export const BASELINE_START = '<!-- dsh-baseline:start -->'

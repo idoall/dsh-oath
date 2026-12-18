@@ -96,8 +96,6 @@ pnpm verify
 ./node_modules/.bin/vitest run
 node scripts/check-workflows.mjs
 node scripts/check-package.mjs
-node demo/check-static.mjs
-node demo/check-runtime.mjs
 node scripts/check-release-ready.mjs
 node scripts/release-check.mjs
 pnpm pack --dry-run
@@ -124,7 +122,7 @@ dsh --profile web --dump-config
 
 ## Context Diagnostics V1 implementation handoff
 
-- Implemented (V1): the deterministic, side-effect-free context diagnostic, evidence location, per-item local trim/keep/dismiss/undo, wiring into the existing manifest/confirmation path, the UI card, and the bilingual docs. The frozen scope and non-goals live in [the diagnostics contract](docs/19-context-diagnostics-v1.md); the historical C00–C20 checklist is archived in [docs/archive/20-context-diagnostics-execution.md](docs/archive/20-context-diagnostics-execution.md).
+- Implemented (V1): the deterministic, side-effect-free context diagnostic, evidence location, per-item local trim/keep/dismiss/undo, wiring into the existing manifest/confirmation path, the UI card, and the bilingual docs. The frozen scope and non-goals live in [the diagnostics contract](docs/19-context-diagnostics-v1.md).
 - Boundaries that must not drift: diagnostics reads are side-effect free and only an explicit human choice persists a plugin-local decision; an unaccepted suggestion never changes delivery; a repeated row is not proof of deletability; `unknown` is never 0; the final confirmed text remains the only delivery authority; `dismiss` only hides a finding. No source-surface writes, model tools, LLM/embedding calls, automatic trimming, seed, rollover, or profile changes are involved.
 - A one-time development authorization does not authorize production restarts, real-session confirmation, installation, or release. Local automation is finished; production visual/manual acceptance is still outstanding and must not be reported as passing.
 - Preserve pre-existing uncommitted changes you did not write. Do not revive removed historical docs or use stale comments as current product contracts.
@@ -139,13 +137,11 @@ dsh --profile web --dump-config
 - `docs/14-system-prompt-and-injection.md`: platform-owned prompt/tool boundaries.
 - `docs/15-carrier-lifecycle.md`: durable operation, creation, recovery, result attribution, and return lifecycle.
 - `docs/16-goal-guard.md`: anchored conversations and the L1 guard (frozen card section + goal-edit denial only; no evaluator, no per-step state block).
-- `docs/17-goal-supervisor-design.md`: current supervised-run reference (frozen card, navigation message, deterministic task acceptance, milestone/final acceptance, stall fuse, restart = paused). The v3.1 history lives in `docs/archive/17-goal-supervisor-design-history.md`.
+- `docs/17-goal-supervisor-design.md`: current supervised-run reference (frozen card, navigation message, deterministic task acceptance, milestone/final acceptance, stall fuse, restart = paused).
 - `docs/19-context-diagnostics-v1.md`: the context-diagnostics V1 contract.
 - `docs/25-file-layout-and-anti-drift-spec.md`: three-domain file layout reference (Domain A / Domain B / Domain C).
 - `docs/26-action-card-first.md`: the live backlog and decision record — Action Card first, panel cleanup deferred.
 - `docs/27-rule-enforcement-table.md`: which rule is enforced by which gate, which rules are only prose, and the size budget for the runtime skill text.
 - `docs/28-feature-point-card.md`: scope a supervised task by product feature points and their computed impact surface (coverage + out-of-scope gates), not by directory globs.
-- `docs/releases/`: per-version release notes (`v0.1.0`–`v0.10.0`), historical.
-- `docs/archive/README.md`: index of archived historical specs, execution logs, and the defect register (never runtime constraints).
-- `docs/archive/anti-drift-gates.md`: archived notes on the anti-drift gates.
+- `docs/releases/v0.10.1.md`: current-version release notes.
 - `UPSTREAM.md`: provenance and Apache-2.0 modification record.

@@ -47,8 +47,6 @@ jobs:
       # 真实 git 测试原封不动跑第二遍。
       - run: pnpm run test:non-gate
       - run: node scripts/check-package.mjs
-      - run: node demo/check-static.mjs
-      - run: node demo/check-runtime.mjs
       - run: node scripts/check-release-ready.mjs
       # carryIn 八方向预检：脚本自带临时真实 git 仓夹具、跑 lib/ 产物（<1s）。
       # 以前它只在本地跑，CI 从没接过线——「预检全绿、发车才炸」就是这样漏出去的。

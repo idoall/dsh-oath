@@ -96,7 +96,7 @@ export function isProbeRequirementProblem(problem: CardPlanProblem): boolean {
  * `kind:'docs'` 允许的每一条改动（review-1 P3-5）：一定是文档，或是证据。
  *
  * 为什么是白名单而不是目录黑名单：旧的判定只挡 `src/**` 与 `tests/**`，而
- * `scripts/**`、`package.json`、`demo/**` 同样是产品代码，全部会被放行 —— 执行者
+ * `scripts/**`、`package.json` 同样是产品代码，全部会被放行 —— 执行者
  * 看到的标签却写着「只写文档与证据」。白名单把同一句话变成可观测的事实：每条改动
  * 要么是 `.md` 文档，要么落在 `evidence/` 里。标签文案（{@link TASK_KIND_LABELS}）
  * 与任务级闸机读的是这一份判定，不再各写一份目录清单。

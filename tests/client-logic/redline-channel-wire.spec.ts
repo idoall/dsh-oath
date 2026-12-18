@@ -1,4 +1,4 @@
-// 共享解析（evidence/review-2026-12-17 §6.4）：客户端 comparablePlanOfWire 是
+// 共享解析：客户端 comparablePlanOfWire 是
 // shared/redline-action-card.ts 的同一份实现；畸形 previousPlan 丢弃但报告仍 ok。
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'

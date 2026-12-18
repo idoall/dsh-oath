@@ -45,8 +45,6 @@ const ciRequired = [
   'pnpm run test:non-gate',
   'node scripts/check-package.mjs',
   'node scripts/check-workflows.mjs',
-  'node demo/check-static.mjs',
-  'node demo/check-runtime.mjs',
   'node scripts/check-release-ready.mjs',
   'bash scripts/verify-carryin.sh',
   'pnpm pack --dry-run',

@@ -3,8 +3,6 @@
 > [!NOTE]
 > **参考文档，非运行期约束。** 运行期只认两样东西：本次 run 冻结的目标卡，以及
 > `${runDir}/tasks.json`。本文与代码不一致时，以代码为准。
-> 历史设计（含已废除的 8 KB 判官压缩阶梯、3 步工具限制、2400 B 锚点上限、旁路评估）
-> 保存在 [docs/archive/17-goal-supervisor-design-history.md](<archive/17-goal-supervisor-design-history.md>)。
 
 ## 1. 一个 run 的构成
 

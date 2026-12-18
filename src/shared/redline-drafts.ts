@@ -276,8 +276,7 @@ export function effectiveIsError(row: SurfaceRowText, table: DraftTable): boolea
 }
 
 /**
- * Decide whether a proposed edit is a substantive change — the demo's rule
- * (`demo/demo.js` `submitEditor`), locked by the `drafts` spec:
+ * Decide whether a proposed edit is a substantive change, locked by the `drafts` spec:
  *   · both the visible text and the thinking text empty → `empty-content`;
  *   · identical to the version IN EFFECT (text, thinking text and error mark all
  *     equal) → `no-change`;

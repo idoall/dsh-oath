@@ -1,4 +1,4 @@
-// 共享解耦（evidence/review-2026-12-17 §6.4）：确认/主操作按钮类在共享样式里；
+// 共享解耦：确认/主操作按钮类在共享样式里；
 // 规则正文逐字保留，加载顺序仍在 stats.css 之后（同优先级覆盖关系不变）。
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'

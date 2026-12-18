@@ -1,6 +1,6 @@
 /**
- * 事件文案纯函数（`eventLabel` / `eventAt`）：从 `events.tsx` 拆出的独立模块
- * （evidence/review-2026-12-17 §6.4），供 `viewkit.ts` 与事件列表共用同一份实现。
+ * 事件文案纯函数（`eventLabel` / `eventAt`）：从 `events.tsx` 拆出的独立模块，
+ * 供 `viewkit.ts` 与事件列表共用同一份实现。
  */
 
 import type { ContextEventRecord } from '../../shared/types'

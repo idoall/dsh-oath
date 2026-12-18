@@ -9,7 +9,7 @@
  * from the click). Everything else — the pre-flight probes, the run ledger, the
  * anchor fingerprints, the created session — is the production code path.
  *
- * Cells: H1–H8 of `evidence/action-card-launch/requirement-table.md`.
+ * Cells: H1–H8 of the supervised-handoff contract.
  */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -930,7 +930,7 @@ describe('supervised handoff card — launch identity (G12)', () => {
   })
 })
 // ---------------------------------------------------------------------------
-// previousPlan 解析收口（evidence/review-2026-12-17 §6.4）：宿主不再自留一份
+// previousPlan 解析收口：宿主不再自留一份
 // previousPlanOf，也不对同一份报告重复解析两次；源码守卫统一走 sourceGuard AST。
 // ---------------------------------------------------------------------------
 

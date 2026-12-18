@@ -1,4 +1,4 @@
-// 共享解析门禁回归（evidence/review-2026-12-17 §6.4）：previousPlan 的严格形状解析只有
+// 共享解析门禁回归：previousPlan 的严格形状解析只有
 // shared/redline-action-card.ts 一份；畸形一律 undefined=fresh。
 // 本文件位于 edit 门禁车道（vitest.config.ts 的 edit 项目只收集 tests/edit/**/*.spec.ts），
 // 只导入 shared 纯逻辑，不依赖 React / DOM / 子进程。

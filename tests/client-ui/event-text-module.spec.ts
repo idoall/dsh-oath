@@ -1,4 +1,4 @@
-// 共享解耦（evidence/review-2026-12-17 §6.4）：事件文案纯函数拆到 eventText.ts，
+// 共享解耦：事件文案纯函数拆到 eventText.ts，
 // viewkit 只依赖新模块；旧面板 events.tsx 已在 WP3 下线删除。
 // 本文件位于 client-ui 门禁车道（jsdom + React），避免落在非门禁的 tests/client 车道。
 import { readFileSync } from 'node:fs'

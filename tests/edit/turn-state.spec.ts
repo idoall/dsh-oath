@@ -1,8 +1,7 @@
 // The open-turn rule (`src/shared/redline-turn.ts`) — why the panel refuses to edit
 // mid-turn, and how the answer is derived.
 //
-// The DEMO is the standard here (`docs/03` R4.3, and `demo/demo.js`'s
-// `blocked = S.sw.turnOpen || !S.sw.live`): while the turn is open the editor shows
+// While the turn is open the editor shows
 // `当前轮次还没结束 —— 改动只能在轮次边界提交。` and the save button is DISABLED.
 // The reason is not bookkeeping: the model may still be reading the old context, so
 // an edit prepared mid-turn is prepared against a surface that is about to move —

@@ -6,7 +6,7 @@
  *
  * SUPPORTED_DSH_RANGE is the SINGLE source of truth for the DSH support
  * matrix. `package.json` (`engines.dsh` plus the direct DSH peer ranges) and
- * the marked blocks in README.md / README.zh.md / PRODUCT.md are generated from
+ * the marked blocks in README.md / README.zh.md are generated from
  * it by `scripts/sync-version-ssot.mjs`; `scripts/check-version-ssot.mjs`
  * turns any handwritten copy red. Do not repeat the range anywhere else.
  *

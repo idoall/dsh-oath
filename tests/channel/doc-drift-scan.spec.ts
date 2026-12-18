@@ -97,7 +97,7 @@ describe('doc-drift-scan · the current repository', () => {
     ])
     const required = JSON.parse(exported.stdout) as string[]
     assert.deepEqual(output.requiredDocuments, required)
-    for (const path of ['README.md', 'docs/archive/README.md']) assert.ok(required.includes(path), path)
+    assert.ok(required.includes('README.md'), 'README.md')
   })
 })
 

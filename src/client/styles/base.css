@@ -24,7 +24,7 @@
 }
 
 /*
- * 弹窗族令牌（`DESIGN.md` 的「弹窗」面），供幸存的合并弹窗与 `SupervisorDock` 根
+ * 弹窗族令牌，供幸存的合并弹窗与 `SupervisorDock` 根
  * （`.redline-modal-card.redline-merge-dialog`、`.redline-supervisor-dock`）解析。
  *
  * 分层（已确认的方案 C）：弹窗面退一级、卡片是纸。
