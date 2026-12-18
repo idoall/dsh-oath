@@ -1,6 +1,6 @@
 {
   "name": "dsh-oath",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Oath — keep long-running agents true to the goal: frozen objectives, deterministic acceptance, scope guardrails, and zero-history session relay.",
   "license": "MIT",
   "publishConfig": {

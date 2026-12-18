@@ -6,7 +6,11 @@
 
 <p align="center"><a href="./README.md">English</a> | 中文</p>
 
-> **状态：初始骨架。** 本仓库目前只包含可加载的 DSH 插件包骨架；下面列出的能力是规划，尚未实现。
+<p align="center">
+  <a href="https://www.npmjs.com/package/dsh-oath"><img src="https://img.shields.io/npm/v/dsh-oath?label=npm&color=CB3837" alt="npm version"></a>
+</p>
+
+> **状态：初始骨架。** 包已发布到 npm：[dsh-oath](https://www.npmjs.com/package/dsh-oath)。本仓库目前只包含可加载的 DSH 插件包骨架；下面列出的能力是规划，尚未实现。
 
 ## 为什么叫 Oath
 
@@ -36,7 +40,16 @@
 node --check index.js
 ```
 
-包已配置为通过 GitHub Actions 的 `publish` 工作流公开发布到 npm（`dsh-oath`）。
+## 发布
+
+1. 修改 `package.json` 中的 `version` 并推送到 `main`。
+2. 运行 [`publish` 工作流](.github/workflows/publish.yml)，例如：
+
+   ```sh
+   gh workflow run publish.yml --ref main
+   ```
+
+工作流通过 GitHub Actions OIDC 使用 npm 可信发布，不需要在仓库里保存长期 `NPM_TOKEN`。
 
 ## 许可证
 

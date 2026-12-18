@@ -6,7 +6,11 @@
 
 <p align="center">English | <a href="./README.zh.md">中文</a></p>
 
-> **Status: initial scaffold.** This repository currently contains only the installable DSH bundle skeleton. The capabilities below are planned and are not implemented yet.
+<p align="center">
+  <a href="https://www.npmjs.com/package/dsh-oath"><img src="https://img.shields.io/npm/v/dsh-oath?label=npm&color=CB3837" alt="npm version"></a>
+</p>
+
+> **Status: initial scaffold.** Published on npm as [dsh-oath](https://www.npmjs.com/package/dsh-oath). This repository currently contains only the installable DSH bundle skeleton. The capabilities below are planned and are not implemented yet.
 
 ## Why Oath
 
@@ -36,7 +40,17 @@ Requires Node.js `^24.22.3 || >=26.13.1` and DeepSeek Harness `^0.3.0-rc.3`.
 node --check index.js
 ```
 
-The package is configured for public release to npm as `dsh-oath` from the GitHub Actions `publish` workflow.
+## Releasing
+
+1. Bump `version` in `package.json` and push to `main`.
+2. Run the [`publish` workflow](.github/workflows/publish.yml), for example:
+
+   ```sh
+   gh workflow run publish.yml --ref main
+   ```
+
+The workflow uses npm trusted publishing through GitHub Actions OIDC; no
+long-lived `NPM_TOKEN` is stored in the repository.
 
 ## License
 
