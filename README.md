@@ -1,6 +1,6 @@
 <h1 align="center">Oath</h1>
 
-<p align="center"><strong>Keep long-running agents true to the goal.</strong><br>Frozen objectives, deterministic acceptance, scope guardrails, and zero-history session relay for DeepSeek Harness.</p>
+<p align="center"><strong>Keep long-running agents true to the goal.</strong><br>A DeepSeek Harness plugin that turns long tasks into a clear contract, checks results with evidence, and gives you one dock to steer the run.</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/dsh-oath"><img src="https://img.shields.io/npm/v/dsh-oath?label=npm&color=CB3837" alt="npm version"></a>
@@ -10,6 +10,7 @@
 <p align="center">English | <a href="https://github.com/idoall/dsh-oath/blob/main/README.zh.md">中文</a></p>
 
 <p align="center">
+  <a href="#why-oath">Why Oath</a> ·
   <a href="#features">Features</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#current-status-2026-12-18">Current status</a> ·
@@ -23,9 +24,32 @@
 >
 > **Source version `0.10.1` — supports DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0-0`<!-- dsh-range:end -->.** Built and regression-tested against <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->; the `0.3.0` prerelease line is supported since `0.10.1`. Node.js `^24.22.3 || >=26.13.1` is required.
 
+## Why Oath
+
+DSH's native agent is already good at understanding a request, editing files and using tools. Oath adds something different: a written delivery contract and an independent inspection process for long-running work, so the agent cannot simply say “I'm done” and move on.
+
+Think of it this way: native DSH is a capable engineer. Oath is the site manager who agrees on a checklist before work starts and checks it item by item afterwards. Before the run, you approve what “done” means and which files may be touched. During the run, Oath verifies commands and disk evidence instead of letting the same model mark its own homework. If the work drifts, stalls, hits a quota problem, runs too long, or needs a different model, you can step in without starting over.
+
+### What is different from native DSH?
+
+| What you care about | Typical native agent workflow | What Oath adds |
+| --- | --- | --- |
+| A goal that stays clear | You describe the goal in chat; over a long run the model can forget details or quietly reinterpret them | A reviewable **handoff Action Card** freezes the goal, acceptance criteria, discipline, task table and allowed file scope; a read-only pre-flight checks the plan before the run exists |
+| “Done” really means done | The model itself decides whether its work looks finished | Oath checks each task with deterministic rules: changed paths, evidence files, probe commands and the unchanged frozen card; only paths declared by the task can be committed |
+| No surprise edits elsewhere | A broad request can lead to changes outside the area you expected | Every task declares an explicit write scope; out-of-scope changes are rejected, and strict mode is decided by the host from the card's shape rather than by a manual toggle |
+| Long runs that keep moving | One very long conversation gets expensive, messy and loses the thread | **Session relay** (shown as “breathe” in the dock) starts a clean commander session for the same run, worktree and task ledger |
+| A process you can see and steer | Mostly you wait, or send another prompt when something looks wrong | **SupervisorDock** shows status, progress, the current task, model routes and block reasons; pause, resume, roll back or switch models from one place |
+| A safer finish | You copy the result around, switch branches and merge by hand | A completion summary, worktree merge preview/confirmation and cleanup controls; Oath never runs `push` or creates tags for you |
+
+**When it shines:** multi-file changes, migrations and refactors, long-running work, tasks whose acceptance criteria are tests or commands, and anything you want to review with evidence before merging.
+
+**When you do not need it:** a quick one-line fix, a casual question or a tiny single-step edit. Plain DSH is faster there; Oath adds a review step and a run ledger, which is the point for long work but unnecessary overhead for small work.
+
+Oath installs as a DSH plugin. It does not modify DSH's source code or rewrite your existing session history.
+
 ## Screenshots
 
-The screenshots below show the real Oath UI with example session data.
+The screenshots below show the real Oath UI in the Chinese locale with example session data.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/idoall/dsh-oath/main/assets/screenshots/handoff-action-card.png" alt="Oath handoff Action Card in the conversation" width="760">
