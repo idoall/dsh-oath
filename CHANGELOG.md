@@ -1,5 +1,12 @@
 # 更新日志 / Changelog
 
+## [未发布 / Unreleased] — Oath 品牌与包身份迁移
+
+- 包名、bundle / loader 身份、Host / Client 名称、locale 命名空间、HTTP 路由、设置键与动作 ID 从 `dsh-context-redline` 迁移为 `dsh-oath`。
+- 运行时技能入口从 `context-redline-handoff` 改为 `oath-handoff`，从 `context-redline-execution` 改为 `oath-execution`。
+- 数据目录改为 `$DSH_HOME/dsh-oath/`；旧 `$DSH_HOME/dsh-context-redline/` 的数据通过符号链接继续可用。
+- 同步 README、文档、测试与发布元数据；未发布、未推送。
+
 ## [未发布 / Unreleased] — v4.0 自主长线护航升级 + v4.1 DSH 工作树与合并确认
 
 > 状态（2026-12-08 复核）：**已提交在本地 `dev`，未 push、未打 tag、未发布、未安装，也未重启生产 `dsh web`**；本节下方各批注里写的「本轮未提交」是那批当时的记录。`package.json` 版本仍是 `0.10.0`。v4.0 的本地自动化门禁与逐卡证据以 [docs/22 第 7 节](<docs/archive/22-autonomous-guard-upgrade-execution.md>) 为准，v4.1 的证据以 [docs/24 第 7 节](<docs/archive/24-dsh-worktree-and-merge-execution.md>) 为准；生产 `dsh web` 重启与人工视觉/真机验收**尚未执行**，不得写成已通过。

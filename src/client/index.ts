@@ -1,8 +1,8 @@
 /**
- * dsh-context-redline — Client half (installed package bundle entry).
+ * dsh-oath — Client half (installed package bundle entry).
  *
  * Responsibilities (after the old Context panel retired):
- *   1. register the bilingual dictionaries (`dsh-context-redline` locale namespace);
+ *   1. register the bilingual dictionaries (`dsh-oath` locale namespace);
  *   2. build the shared view kit (`makeViewKit`);
  *   3. mount `SupervisorDock` above the composer (`conversation.input.dock`, id `redline-supervisor`);
  *   4. register the supervised-handoff Action Card body through the optional `actionCards`
@@ -45,7 +45,7 @@ import './styles/diagnostics.css'
 // 方案 A · 督导 Action Card 的独立样式表（自有 redline- 命名空间）。
 import './styles/handoffActionCard.css'
 
-const NS = 'dsh-context-redline'
+const NS = 'dsh-oath'
 
 function apply(ctx: ClientCtx): void {
   // Bilingual dictionaries, registered via ctx.effect so a stop or HMR reload
@@ -54,7 +54,7 @@ function apply(ctx: ClientCtx): void {
   // then the key).
   ctx.effect(() => {
     return ctx.locale.register(NS, { zh: DICT_ZH, en: DICT_EN })
-  }, 'dsh-context-redline: dictionaries')
+  }, 'dsh-oath: dictionaries')
   const t = ctx.locale.bind(NS)
 
   const kit = makeViewKit(t)
@@ -96,7 +96,7 @@ function apply(ctx: ClientCtx): void {
         // Our own locale namespace: the body's copy lives with every other string.
         locale: NS,
         Body: Body as unknown as (props: never) => unknown,
-      }), 'dsh-context-redline: handoff action card body')
+      }), 'dsh-oath: handoff action card body')
     } catch {
       // A duplicate action or a hostile registry must never take the client entry down.
     }
@@ -104,7 +104,7 @@ function apply(ctx: ClientCtx): void {
 }
 
 module.exports = {
-  name: 'dsh-context-redline',
+  name: 'dsh-oath',
   inject: ['slots', 'locale'],
   apply,
 }

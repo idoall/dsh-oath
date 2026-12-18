@@ -9,11 +9,11 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, parse } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const HANDOFF_SKILL_NAME = 'context-redline-handoff'
+export const HANDOFF_SKILL_NAME = 'oath-handoff'
 
-export const HANDOFF_SKILL_DESCRIPTION = 'Build both Context Redline handoff shapes from the current conversation: migration fields (first task + per-request runtime rule) and anchored fields (first task, goal, acceptance criteria, discipline), plus the optional supervised-run package every time (four-column task table with required scope, probe commands, and an explicit recommendation with a reason for every run option in a decision table) so the user can decide whether to enable it, with mandatory task decomposition and review gates. The recommendation fields are exactly executorEffort, evaluatorEffort, wantVisualWitness, wantWorktree, and notes; strict mode is decided by the host from the card\'s shape, never written into recommendations, and model, fallback and visual-witness choices go only in notes or the decision-table body.'
+export const HANDOFF_SKILL_DESCRIPTION = 'Build both Oath handoff shapes from the current conversation: migration fields (first task + per-request runtime rule) and anchored fields (first task, goal, acceptance criteria, discipline), plus the optional supervised-run package every time (four-column task table with required scope, probe commands, and an explicit recommendation with a reason for every run option in a decision table) so the user can decide whether to enable it, with mandatory task decomposition and review gates. The recommendation fields are exactly executorEffort, evaluatorEffort, wantVisualWitness, wantWorktree, and notes; strict mode is decided by the host from the card\'s shape, never written into recommendations, and model, fallback and visual-witness choices go only in notes or the decision-table body.'
 
-export const HANDOFF_SKILL_WHEN_TO_USE = 'Use when a conversation is long or drifting, when the user asks how to continue without losing the goal, before opening a fresh anchored conversation with Context Redline, or when the user asks about the supervised run, its task table, its probes, or its evaluator model.'
+export const HANDOFF_SKILL_WHEN_TO_USE = 'Use when a conversation is long or drifting, when the user asks how to continue without losing the goal, before opening a fresh anchored conversation with Oath, or when the user asks about the supervised run, its task table, its probes, or its evaluator model.'
 
 /**
  * 包根目录：从本模块自己的位置向上找带本包名的 `package.json`。
@@ -43,7 +43,7 @@ function packageRootOf(): string | null {
 }
 
 /** 本包在 npm 上的名字；也是判断“这是不是我的根”的唯一依据。 */
-const HANDOFF_SKILL_PACKAGE = 'dsh-context-redline'
+const HANDOFF_SKILL_PACKAGE = 'dsh-oath'
 
 /**
  * 出卡前自检 CLI 的**真实绝对路径**（`lib/cli/guard-card-lint.js`）。
@@ -170,7 +170,7 @@ expand / contract 不是用户可见功能，验收按「非用户可见任务�
 首条任务：（先读计划；建任务清单并把第一个任务派给子会话；不要直接写代码）
 目标：（整个任务完成才算达成的稳定目标，不缩成当前里程碑）
 验收标准：（逐条可查：命令 / 文件 / 输出 / 用户验收；覆盖上面四类验收清单；有 UI 写有头 UAT 复测证据，无 UI 写“无需 UAT”及理由）
-执行纪律：（每里程碑至少一个子会话；主会话只规划/分派/审查，不得自己连续做多个里程碑；即使我说“过程中不用确认”也不取消拆分与审查；出错继续；每轮读计划；证据真实；不扩范围；状态以磁盘为准；大文件先索引再切片；用 Action Card 开发或改功能时，开发、审查、修复都派 fresh 子代理（禁用 fork），审查修复循环到 P0–P3 全归零、最多 5 轮；按需加载 context-redline-execution）
+执行纪律：（每里程碑至少一个子会话；主会话只规划/分派/审查，不得自己连续做多个里程碑；即使我说“过程中不用确认”也不取消拆分与审查；出错继续；每轮读计划；证据真实；不扩范围；状态以磁盘为准；大文件先索引再切片；用 Action Card 开发或改功能时，开发、审查、修复都派 fresh 子代理（禁用 fork），审查修复循环到 P0–P3 全归零、最多 5 轮；按需加载 oath-execution）
 \`\`\`
 
 ## 首条任务只能写「锚定会话自己干得了的事」
@@ -248,7 +248,7 @@ T5 | pnpm --filter web run verify:web
 
 ## 附 Action Card
 
-末尾附 \`\`\`action-card JSON：action="dsh-context-redline:supervised-handoff"，title/brief 一句，details{firstTask,goal,acceptance,discipline,costEstimate,tasks[{id,title,acceptance[],scope[],dependsOn?,kind?,carryIn?[{from,path}]}],probes[{taskId,command}],recommendations{executorEffort,evaluatorEffort,wantWorktree,wantVisualWitness,notes}}（键名严禁缩写）。严格模式由系统按卡片形状判定，不要写进建议；无卡片宿主按文本显示。
+末尾附 \`\`\`action-card JSON：action="dsh-oath:supervised-handoff"，title/brief 一句，details{firstTask,goal,acceptance,discipline,costEstimate,tasks[{id,title,acceptance[],scope[],dependsOn?,kind?,carryIn?[{from,path}]}],probes[{taskId,command}],recommendations{executorEffort,evaluatorEffort,wantWorktree,wantVisualWitness,notes}}（键名严禁缩写）。严格模式由系统按卡片形状判定，不要写进建议；无卡片宿主按文本显示。
 
 \`kind\` 可选：\`behavior\`（缺省）改行为、\`refactor\` 只重构不改行为且至少一条探针、\`docs\` 只出文档与证据（每一处改动只能是 \`.md\` 或落在 \`evidence/\` 里）、\`experiment\` 实验/调优（允许多轮对比调参，每轮把假设与实测记入笔记与证据，且至少一条探针验证）；\`refactor\` 默认不改 \`tests/**\`（非要动就把那些文件写进该任务 \`scope\`，并在验收里写清为什么——典型是改名波及调用点）；声明类型不是放行条。
 
@@ -322,7 +322,7 @@ export function registerHandoffSkill(ctx: Context): void {
       const register = skills?.register?.bind(skills)
       if (register === undefined) return
       try {
-        c.effect(() => register(handoffSkillRegistration()), 'dsh-context-redline: handoff skill')
+        c.effect(() => register(handoffSkillRegistration()), 'dsh-oath: handoff skill')
       } catch {
         // Skill registration is optional; a duplicate or a hostile registry must
         // never take the redline panel down with it.

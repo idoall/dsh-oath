@@ -102,7 +102,7 @@ manifest 先生成默认文本：
 
 - 输入：人写的四段 `task / goal / acceptance / discipline`，逐段去首尾空白，每段最长 4000 字符；任一为空即拒绝。超限时返回可诊断错误（点名哪一段、上限与当前长度，如「执行纪律」有 4007 字符，超过 4000 字符上限），绝不静默截断。
 - 首条消息：`task` 原文。
-- 运行时快照：`目标：{goal}\n\n验收：{acceptance}\n\n纪律：{discipline}`；通过 `systemPrompt.context` 注册给新会话，`name=dsh-context-redline:anchor`、`order=10000`、`interpolate=false`、`required=true`。
+- 运行时快照：`目标：{goal}\n\n验收：{acceptance}\n\n纪律：{discipline}`；通过 `systemPrompt.context` 注册给新会话，`name=dsh-oath:anchor`、`order=10000`、`interpolate=false`、`required=true`。
 - 指纹：`snapshotFingerprint` 绑定快照文本；`requestFingerprint` 绑定四段输入（含 task）。`anchor.start` 必须同时匹配，否则 `redline/drafts-changed`。
 - 身份：`operationId` 经稳定哈希得到 `session-anchor-<hash>` 与固定 `promptRequestId`；同一 `operationId` 的重试只会创建/投递一次。没有 operation 台账，也没有回程 watcher。
 - 失败：`systemPrompt.context` 不可用时拒绝创建（`runtime-context-unavailable`），不静默降级。
@@ -116,7 +116,7 @@ manifest 先生成默认文本：
 - 权威：锚点只通过最终发送全文投递；用户仍可在「最终发送全文」里编辑它。它不进入系统提示词、工具定义或来源会话。
 - 生效方式 `anchorMode`：
   - `message`（默认）：锚点进入首条消息首尾，序列化规则同上；
-  - `runtime`（0.3.0）：锚点不进入首条消息，而是作为承载会话的运行时上下文注册（`systemPrompt.context`，name `dsh-context-redline:anchor`，order `10000`，`interpolate:false`，`required:true`）。DSH 只在文本变化或压缩折叠后重新落一条 user 快照，并声明取代旧版本。
+  - `runtime`（0.3.0）：锚点不进入首条消息，而是作为承载会话的运行时上下文注册（`systemPrompt.context`，name `dsh-oath:anchor`，order `10000`，`interpolate:false`，`required:true`）。DSH 只在文本变化或压缩折叠后重新落一条 user 快照，并声明取代旧版本。
 - 台账：`runtime` 模式的锚点原文与指纹写入 `CarrierExecutionInput.runtimeAnchor` / `runtimeAnchorFingerprint`；指纹不匹配即视为损坏台账。
 - 指纹：`message` 模式沿用 `任务 + \0 + 锚点`（空锚点为 `任务`）；`runtime` 模式为 `任务 + \0 + runtime + \0 + 锚点`。改锚点或改生效方式都会使旧确认失效。
 - 空锚点：`message` 模式序列化字节与 0.1.3 完全一致；`runtime` 模式要求非空锚点，否则拒绝。

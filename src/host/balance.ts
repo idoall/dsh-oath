@@ -26,7 +26,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { PlatformBalance, PlatformBalanceEntry } from '../shared/types'
 
 /** The plugin's balance route, under the authenticated `/api` fence. */
-export const BALANCE_ROUTE = '/api/dsh-context-redline/balance'
+export const BALANCE_ROUTE = '/api/dsh-oath/balance'
 
 /** The settings id the DeepSeek API-key provider has served its connection
  * section under: the V3 registered namespace, kept as the entry id on V4+
@@ -268,7 +268,7 @@ export function watchBalanceChannel(ctx: Context): void {
         methods: ['POST'],
         requestBody: 'buffered',
         fetch: handler,
-      }), 'dsh-context-redline: balance route')
+      }), 'dsh-oath: balance route')
     } catch {
       return
     }

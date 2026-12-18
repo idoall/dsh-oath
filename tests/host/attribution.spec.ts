@@ -13,7 +13,7 @@ import { callerPackageFrom, createToolAttribution, packageNameFrom, type ToolAtt
 /** Render an absolute fs path as a `file://` URL for synthetic stack frames. */
 const fileUrl = (file: string) => 'file:///' + file.replace(/\\/g, '/')
 
-/** Absolute path of this spec file (a file inside the dsh-context-redline package). */
+/** Absolute path of this spec file (a file inside the dsh-oath package). */
 const specFile = path.normalize(fileURLToPath(import.meta.url))
 
 describe('createToolAttribution', () => {
@@ -67,7 +67,7 @@ describe('createToolAttribution', () => {
     const { registerBlind } = await import('./fixtures/anon-plugin/index.js')
     let attribution!: ToolAttribution
     await app.plugin({
-      name: 'dsh-context-redline',
+      name: 'dsh-oath',
       inject: ['tools'],
       apply(sub) {
         attribution = createToolAttribution(sub)
@@ -159,7 +159,7 @@ describe('createToolAttribution', () => {
     const app = new Context()
     createToolAttribution(app)   // 装上 hook；这条测试只关心"不重包"，不读归因结果
     // 我们自己的标记：必须用 Symbol.for（跨模块重载稳定），且值不是函数时无从恢复 ⟹ 不重包。
-    const ourMarker = Symbol.for('dsh-context-redline/tools.register.original')
+    const ourMarker = Symbol.for('dsh-oath/tools.register.original')
     const foreign = Object.assign(() => 'not-a-disposer', { [ourMarker]: 42 })
     const fake = { register: foreign }
     app.provide('tools', fake)
@@ -241,7 +241,7 @@ describe('createToolAttribution', () => {
     const original = fake.register
     let attribution!: ToolAttribution
     const fiber = app.plugin({
-      name: 'dsh-context-redline',
+      name: 'dsh-oath',
       apply(sub) {
         attribution = createToolAttribution(sub)
       },
@@ -284,11 +284,11 @@ describe('createToolAttribution', () => {
     let calls = 0
     app.provide('tools', { register() { calls++; return () => {} } })
     let attribution!: ToolAttribution
-    const first = app.plugin({ name: 'dsh-context-redline', apply(sub) { createToolAttribution(sub) } })
+    const first = app.plugin({ name: 'dsh-oath', apply(sub) { createToolAttribution(sub) } })
     await first
     await first.dispose()
     const second = app.plugin({
-      name: 'dsh-context-redline',
+      name: 'dsh-oath',
       apply(sub) {
         attribution = createToolAttribution(sub)
       },
@@ -405,7 +405,7 @@ describe('createToolAttribution', () => {
     assert.equal(packageNameFrom(local), 'local-plugin')
     assert.equal(packageNameFrom(local), 'local-plugin', 'results are cached per directory')
     const malformed = fileURLToPath(new URL('./fixtures/bad-pkg/index.js', import.meta.url))
-    assert.equal(packageNameFrom(malformed), 'dsh-context-redline', 'a malformed package.json is skipped, the walk continues upward')
+    assert.equal(packageNameFrom(malformed), 'dsh-oath', 'a malformed package.json is skipped, the walk continues upward')
     const rootless = path.join(path.parse(process.cwd()).root, '__dsh_context_nonexistent__', 'file.js')
     assert.equal(packageNameFrom(rootless), undefined, 'no readable boundary up to the filesystem root')
     const deep = path.join(path.parse(process.cwd()).root, ...Array.from({ length: 13 }, (_, i) => `__dsh_ctx_l${i}__`), 'file.js')

@@ -11,7 +11,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Require main branch
         if: github.ref != 'refs/heads/main'
@@ -19,18 +19,22 @@ jobs:
           echo "Publish from main only (got $GITHUB_REF)." >&2
           exit 1
 
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
         with:
-          node-version: "24"
-          registry-url: "https://registry.npmjs.org/"
+          version: 10.33.1
 
-      - name: Use npm CLI with trusted publishing support
-        run: npm install --global npm@latest
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.22.3
+          registry-url: "https://registry.npmjs.org/"
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
 
       - name: Verify the package
         run: |
-          npm run check
-          npm pack --dry-run
+          pnpm run verify
+          pnpm pack --dry-run
 
       - name: Publish to npm
         run: npm publish --access public

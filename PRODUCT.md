@@ -9,13 +9,13 @@ web
 ## Users
 
 - **Primary today: the maintainer** — one person on macOS, running DeepSeek Harness in the `web` profile, who drives long autonomous agent work in a real project workspace and needs to see what context enters a session, what the run is bound to, and what comes back.
-- **Secondary, and a genuine target: external DSH users** — they install `dsh-context-redline` from npm and meet it as a plugin inside the DSH Web GUI, knowing nothing about its internals: no ledger format, no tier names, no probe contract.
+- **Secondary, and a genuine target: external DSH users** — they install `dsh-oath` from npm and meet it as a plugin inside the DSH Web GUI, knowing nothing about its internals: no ledger format, no tier names, no probe contract.
 - **One real user first.** The product is validated by the maintainer's own long runs before it is defended for strangers, but publishable quality (install path, defaults, error messages, docs) is not allowed to rot while that happens.
 - Both audiences work in the same place: an open DSH web session attached to a project workspace, usually a git repository with builds, tests and uncommitted changes.
 
 ## Product Purpose
 
-Context Redline is a DeepSeek Harness community plugin that makes one step of an agent workflow explicit and reviewable: **which context is carried into a fresh zero-history session, what goal that session is supervised against, and what result returns verbatim to the source session.**
+Oath is a DeepSeek Harness community plugin that makes one step of an agent workflow explicit and reviewable: **which context is carried into a fresh zero-history session, what goal that session is supervised against, and what result returns verbatim to the source session.**
 
 It exists because a long autonomous run is only as good as the context it starts from and the evidence that it stayed on task. The plugin neither rewrites the source session nor pretends to be an orchestration engine; it is the deterministic control surface at that step.
 
@@ -41,7 +41,7 @@ It exists because a long autonomous run is only as good as the context it starts
 - The human is **mid-work**, inside a live session with real messages, tools and costs; the panel is opened from a session that already exists, and the confirmation dialog is the last step before a new session appears in the sidebar.
 - Confirmation also happens **on a phone-width viewport** (the mobile confirmation flow is a shipped, reviewed layout).
 - Supervised runs act inside the user's repository: shell probes, commits and `guard/<runId>/<task>` tags, optional native DSH worktrees under the repository's host pool, merge targets limited to local `dev` / `main` / `master` / the default branch.
-- Plugin state lives under `$DSH_HOME/dsh-context-redline/`; frozen contracts live in `docs/` (12 user guide, 13 migration, 14 prompt boundaries, 15 carrier lifecycle, 16 goal guard, 17 supervisor, 18 defect register, 19–20 diagnostics, 21–22 guard upgrade, 23–24 worktree and merge, 25 file layout).
+- Plugin state lives under `$DSH_HOME/dsh-oath/`; frozen contracts live in `docs/` (12 user guide, 13 migration, 14 prompt boundaries, 15 carrier lifecycle, 16 goal guard, 17 supervisor, 18 defect register, 19–20 diagnostics, 21–22 guard upgrade, 23–24 worktree and merge, 25 file layout).
 - **Bilingual by convention:** English-primary documentation with a Chinese mirror (`README.md` / `README.zh.md`), and UI copy from `locale/en.json` + `locale/zh.json`. The maintainer reads Chinese first.
 
 ## Capabilities and Constraints
@@ -73,7 +73,7 @@ It exists because a long autonomous run is only as good as the context it starts
 
 ## Brand Commitments
 
-- **Names:** `dsh-context-redline` on npm; **Context Redline** in English, **上下文批改** in Chinese. The Chinese name is the primary label in the zh locale.
+- **Names:** `dsh-oath` on npm; **Oath** in English, **Oath 守约** in Chinese. The Chinese name is the primary label in the zh locale.
 - **Voice:** mechanism-first, precise, explicitly bounded. Limits are stated as facts ("not implemented", "off by default", "unreleased") rather than softened. Failures stay observable and actionable — never collapsed into generic copy.
 - **Language parity:** every user-facing doc exists in English and Chinese; UI strings live in both locale files, never hardcoded.
 - **Licensing and provenance:** MIT for the plugin while preserving Apache-2.0 portions of the upstream `dsh-context`; `NOTICE`, `LICENSE-Apache-2.0` and `UPSTREAM.md` record the modification history and must be preserved.

@@ -70,7 +70,7 @@ export const L1_GOAL_DENIAL = 'guard: L1 规则会话不允许自改目标；变
 /**
  * 主会话想写一份自己没有权限写的台账时，它听到的话。
  *
- * 运行的台账在插件数据里（`<home>/dsh-context-redline/runs/<id>`），也就是代码
+ * 运行的台账在插件数据里（`<home>/dsh-oath/runs/<id>`），也就是代码
  * 工作区**之外**。在这里放行并不会让写入当场失败：宿主的沙箱会弹一个审批提示，
  * 整个回合就停在那条提示上。提前把话说清楚，才是人唯一能据以处置的结果 ——
  * 而「再申请多点权限」恰恰是**不要**做的那个动作。
@@ -2638,7 +2638,7 @@ async function readL1AnchorCard(ctx: SupervisorWatcherContext, sessionId: string
     // it. The failure stays visible instead of reading as "no rules".
     try {
       (ctx as { logger?: { warn?(message: string): unknown } }).logger?.warn?.(
-        `dsh-context-redline: L1 rule card for ${sessionId} is unusable (${error instanceof AnchorStoreError ? error.code : 'unknown'}): ${error instanceof Error ? error.message : String(error)}`,
+        `dsh-oath: L1 rule card for ${sessionId} is unusable (${error instanceof AnchorStoreError ? error.code : 'unknown'}): ${error instanceof Error ? error.message : String(error)}`,
       )
     } catch { /* the warning is advisory */ }
     return null
@@ -2680,7 +2680,7 @@ export function watchSessionGuards(ctx: SupervisorWatcherContext): void {
       // forbids. Skip the whole restore instead: the status card still renders
       // from the ledger and marks `worktreeMissing`.
       if (cwd !== headerCwd && await directoryMissing(cwd)) {
-        warnOf(ctx, `dsh-context-redline: guard restore skipped for ${face.id}: worktree ${cwd} is missing`)
+        warnOf(ctx, `dsh-oath: guard restore skipped for ${face.id}: worktree ${cwd} is missing`)
         return
       }
       const found = await findRunForSession(cwd, face.id, harnessHomeOf(ctx))
@@ -2696,7 +2696,7 @@ export function watchSessionGuards(ctx: SupervisorWatcherContext): void {
             // longer exists, and scanning `headerCwd` would attach them to the
             // source project — the exact fallback the L2 branch above refuses.
             if (anchor.cwd !== headerCwd && await directoryMissing(anchor.cwd)) {
-              warnOf(ctx, `dsh-context-redline: guard restore skipped for ${face.id}: L1 card worktree ${anchor.cwd} is missing`)
+              warnOf(ctx, `dsh-oath: guard restore skipped for ${face.id}: L1 card worktree ${anchor.cwd} is missing`)
               return
             }
             const known = ATTACHED_L1.get(face.id)
@@ -2752,7 +2752,7 @@ export function watchSessionGuards(ctx: SupervisorWatcherContext): void {
     } catch (error) {
       // A run or card that cannot be restored must not break the session itself;
       // the reason still belongs somewhere a human can find it.
-      warnOf(ctx, `dsh-context-redline: guard restore failed for ${face.id}: ${error instanceof Error ? error.message : String(error)}`)
+      warnOf(ctx, `dsh-oath: guard restore failed for ${face.id}: ${error instanceof Error ? error.message : String(error)}`)
     }
   })
   // A disposed session frees its slot; the next open re-attaches from run.json.

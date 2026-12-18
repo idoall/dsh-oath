@@ -29,7 +29,7 @@
  * and a legacy log the running harness refuses to migrate (a v0 artifact
  * carrying events outside the released migration surface) would re-attempt
  * and re-report on every boot, for nothing. Instead the client POSTs
- * `/api/dsh-context-redline/backfill` when the dashboard first opens
+ * `/api/dsh-oath/backfill` when the dashboard first opens
  * (overviewPanel.tsx); the host answers at once and runs the pass once per
  * process — later opens (and later POSTs) are no-ops, and the pass arms
  * regardless of which of the two halves composes first.
@@ -55,7 +55,7 @@ import { interruptedTurnClosers, SessionLogOffset } from '@deepseek-ai/dsh-sessi
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 
 /** The plugin's warm-up trigger route, under the authenticated `/api` fence. */
-export const BACKFILL_ROUTE = '/api/dsh-context-redline/backfill'
+export const BACKFILL_ROUTE = '/api/dsh-oath/backfill'
 
 /**
  * 回填运行所需的必需服务清单（单一真相源）：缺失探测与 runner 注入共用这一份，
@@ -705,13 +705,13 @@ export function watchActivityBackfill(ctx: Context, timing: BackfillTimingOption
   const warnUnavailable = (key: string, reason: string): void => {
     if (warnedUnavailableKey === key) return
     warnedUnavailableKey = key
-    ctx.logger.warn(`dsh-context-redline: projection backfill unavailable (${reason})`)
+    ctx.logger.warn(`dsh-oath: projection backfill unavailable (${reason})`)
   }
   /** 宽限期到只陈述仍在等待；不占用不可用告警，后续真实不可用原因仍可告警。 */
   const warnWaiting = (reason: string): void => {
     if (warnedWaiting) return
     warnedWaiting = true
-    ctx.logger.warn(`dsh-context-redline: projection backfill still waiting (${reason})`)
+    ctx.logger.warn(`dsh-oath: projection backfill still waiting (${reason})`)
   }
   /**
    * 进入新的等待代：恢复后再次缺失、激活成功、abort 后转缺失探测或发现新提供者代。
@@ -1341,7 +1341,7 @@ export function watchActivityBackfill(ctx: Context, timing: BackfillTimingOption
           if (!adapterSettled) scheduleMissingCheck(0)
           return Response.json({ ok: true }, { headers: { 'cache-control': 'no-store' } })
         },
-      }), 'dsh-context-redline: backfill route')
+      }), 'dsh-oath: backfill route')
     } catch {
       // A hostile or rejecting registry leaves the route absent — the pass
       // simply never arms.
@@ -1396,7 +1396,7 @@ export function watchActivityBackfill(ctx: Context, timing: BackfillTimingOption
       // dispose/abort 后在途 listSessions 才解析为非数组：静默退出，不误报。
       if (isAborted(abort.signal)) return
       if (!Array.isArray(listed)) {
-        ctx.logger.warn('dsh-context-redline: projection backfill skipped (sessionQuery.listSessions returned a non-array listing)')
+        ctx.logger.warn('dsh-oath: projection backfill skipped (sessionQuery.listSessions returned a non-array listing)')
         return
       }
       let folded = 0
@@ -1418,9 +1418,9 @@ export function watchActivityBackfill(ctx: Context, timing: BackfillTimingOption
             // Permanent and source-side: the per-session detail drops to
             // debug; the summary below is the pass's only above-debug word.
             refused++
-            ctx.logger.debug(`dsh-context-redline: projection backfill skipped "${header.id}" (${messageOf(error)})`)
+            ctx.logger.debug(`dsh-oath: projection backfill skipped "${header.id}" (${messageOf(error)})`)
           } else {
-            ctx.logger.warn(`dsh-context-redline: projection backfill skipped "${header.id}" (${messageOf(error)})`)
+            ctx.logger.warn(`dsh-oath: projection backfill skipped "${header.id}" (${messageOf(error)})`)
           }
         }
         // Pace the pass: hundreds of cold reads in one breath would starve the host.
@@ -1429,9 +1429,9 @@ export function watchActivityBackfill(ctx: Context, timing: BackfillTimingOption
         if (isAborted(abort.signal)) return
       }
       if (isAborted(abort.signal)) return
-      if (folded > 0) ctx.logger.info(`dsh-context-redline: projection rows backfilled for ${folded} session(s)`)
+      if (folded > 0) ctx.logger.info(`dsh-oath: projection rows backfilled for ${folded} session(s)`)
       if (refused > 0) {
-        ctx.logger.info(`dsh-context-redline: projection backfill skipped ${refused} session(s) (legacy log format is not migratable; sources left unchanged)`)
+        ctx.logger.info(`dsh-oath: projection backfill skipped ${refused} session(s) (legacy log format is not migratable; sources left unchanged)`)
       }
       // 只有未被 abort、走到汇总落点的一次 pass 才算正常完成；被依赖卸载
       // 中断的各退出点已在上面静默返回且不置位，重新激活时允许续跑。
@@ -1439,7 +1439,7 @@ export function watchActivityBackfill(ctx: Context, timing: BackfillTimingOption
     }
     launchForThisActivation = () => {
       void run().catch((error: unknown) => {
-        if (!abort.signal.aborted) ctx.logger.warn(`dsh-context-redline: projection backfill stopped early (${messageOf(error)})`)
+        if (!abort.signal.aborted) ctx.logger.warn(`dsh-oath: projection backfill stopped early (${messageOf(error)})`)
       })
     }
     launch = launchForThisActivation
@@ -1531,6 +1531,6 @@ export function watchActivityBackfill(ctx: Context, timing: BackfillTimingOption
   // 生产调用方丢弃 watchActivityBackfill(ctx) 的返回值：把同一清理函数挂到当前
   // 插件 fiber 的 effect 上，卸载/重载时由 Cordis 执行（否则 disposed 永为 false，
   // ordinary setTimeout 继续每 20ms 重查并输出幽灵 still waiting warn）。
-  ctx.effect(() => cleanup, 'dsh-context-redline: activity backfill cleanup')
+  ctx.effect(() => cleanup, 'dsh-oath: activity backfill cleanup')
   return cleanup
 }

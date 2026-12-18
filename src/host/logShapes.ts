@@ -15,7 +15,7 @@
  * throw stalls the unit's push feed and the browser waits on "loading"
  * forever).
  *
- * @module dsh-context-redline/host/log-shapes
+ * @module dsh-oath/host/log-shapes
  */
 
 /**

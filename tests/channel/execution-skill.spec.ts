@@ -90,7 +90,7 @@ describe('context redline execution skill (slim hard rules)', () => {
   test('the registration is a runtime skill named for execution-stage discipline', () => {
     const skill = executionSkillRegistration()
     assert.equal(skill.name, EXECUTION_SKILL_NAME)
-    assert.equal(skill.name, 'context-redline-execution')
+    assert.equal(skill.name, 'oath-execution')
     assert.equal(skill.source, 'runtime')
     assert.match(skill.name, /^[a-z][a-z0-9-]*$/)
     assert.equal(skill.description, EXECUTION_SKILL_DESCRIPTION)

@@ -177,6 +177,6 @@ export function watchRedlineChannel(ctx: Context): void {
       methods: ['POST'],
       requestBody: 'buffered',
       fetch,
-    }), 'dsh-context-redline: redline channel route')
+    }), 'dsh-oath: redline channel route')
   })
 }

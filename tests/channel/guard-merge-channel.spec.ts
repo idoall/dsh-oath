@@ -903,7 +903,7 @@ describe('guard.preflight · 本 run 自己的分支（P1-1 归属/阶段/模式
       })
       // The run never started working: its phase is still startable.
       const meta = JSON.parse(readFileSync(
-        join(ops.home, 'dsh-context-redline', 'runs', runId, 'run.json'), 'utf8',
+        join(ops.home, 'dsh-oath', 'runs', runId, 'run.json'), 'utf8',
       )) as { workspace?: string, sourceWorkspace?: string, phase?: string }
       assert.equal(meta.workspace, runCwd, 'finalize moved the recorded workspace to the checkout')
       assert.equal(meta.sourceWorkspace, spelled, 'and only sourceWorkspace still names the project')
@@ -962,7 +962,7 @@ describe('guard.preflight · 本 run 自己的分支（P1-1 归属/阶段/模式
     // A historical ledger of the same run, readable from the source project: the
     // real code wrote it, this test only relocates it to the legacy layout and
     // drops the `workspace` field a pre-`workspace` build never recorded.
-    const ledgerRoot = join(ops.home, 'dsh-context-redline', 'runs', runId)
+    const ledgerRoot = join(ops.home, 'dsh-oath', 'runs', runId)
     const legacyRoot = join(ops.cwd, 'docs', 'guard', runId)
     mkdirSync(join(ops.cwd, 'docs', 'guard'), { recursive: true })
     cpSync(ledgerRoot, legacyRoot, { recursive: true })
@@ -987,7 +987,7 @@ describe('guard.preflight · 本 run 自己的分支（P1-1 归属/阶段/模式
     })
     const foreignCheckout = join(foreignCwd, '.guard', 'worktrees', runId)
     assert.ok(existsSync(foreignCheckout), 'the foreign checkout really exists')
-    assert.ok(existsSync(join(foreignHome, 'dsh-context-redline', 'runs', runId)), 'and so does its ledger')
+    assert.ok(existsSync(join(foreignHome, 'dsh-oath', 'runs', runId)), 'and so does its ledger')
 
     // The human replaces this repository's `.guard` with a link into the foreign one.
     rmSync(join(ops.cwd, '.guard'), { recursive: true, force: true })
@@ -1098,7 +1098,7 @@ describe('guard.preflight · 本 run 自己的分支（P1-1 归属/阶段/模式
     // owner field, so the ledger outlives the checkout: that is the whole point.
     const legacyRoot = join(ops.cwd, 'docs', 'guard', runId)
     mkdirSync(join(ops.cwd, 'docs', 'guard'), { recursive: true })
-    cpSync(join(ops.home, 'dsh-context-redline', 'runs', runId), legacyRoot, { recursive: true })
+    cpSync(join(ops.home, 'dsh-oath', 'runs', runId), legacyRoot, { recursive: true })
     const legacyMetaPath = join(legacyRoot, 'run.json')
     const legacyMeta = JSON.parse(readFileSync(legacyMetaPath, 'utf8')) as Record<string, unknown>
     delete legacyMeta.workspace
@@ -1276,7 +1276,7 @@ describe('guard.preflight · 本 run 自己的分支（P1-1 归属/阶段/模式
     const ops = await boot({ worktrees: true })
     const runId = '20261129-brand-new-run'
     assert.equal(await branchExists(ops.cwd, `guard/${runId}`), false)
-    assert.equal(existsSync(join(ops.home, 'dsh-context-redline', 'runs', runId)), false, 'no ledger either')
+    assert.equal(existsSync(join(ops.home, 'dsh-oath', 'runs', runId)), false, 'no ledger either')
 
     const { check, calls } = await withGitRecorder(ops.root, async recorded => {
       const check = await worktreeCheckOf(ops, runId)
@@ -1351,7 +1351,7 @@ describe('guard.preflight · 本 run 自己的分支（P1-1 归属/阶段/模式
     })
     const checkout = join(spelled, '.guard', 'worktrees', runId)
     assert.ok(existsSync(checkout), 'the plugin checkout really exists')
-    const checkRoot = join(ops.home, 'dsh-context-redline', 'runs', runId)
+    const checkRoot = join(ops.home, 'dsh-oath', 'runs', runId)
     assert.equal(
       (JSON.parse(readFileSync(join(checkRoot, 'run.json'), 'utf8')) as { workspace?: string }).workspace,
       checkout,

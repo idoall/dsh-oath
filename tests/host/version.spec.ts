@@ -71,7 +71,7 @@ const NO_RUNNING = (): string => { throw new Error('no running module tree') }
  * A plugin root that contains no fixture tree — the trusted-witness case.
  * It sits in os.tmpdir() beside (never above) the scratch root.
  */
-const ELSEWHERE = join(tmpdir(), 'dsh-context-redline-plugin-root')
+const ELSEWHERE = join(tmpdir(), 'dsh-oath-plugin-root')
 
 /** A running anchor that always answers with one fixed URL. */
 const fixedUrl = (url: string) => (): string => url
@@ -120,7 +120,7 @@ function shadow(home: string, packageName: string): void {
 }
 
 beforeAll(() => {
-  scratch = mkdtempSync(join(tmpdir(), 'dsh-context-redline-version-'))
+  scratch = mkdtempSync(join(tmpdir(), 'dsh-oath-version-'))
   // The CLI-row-absent fall-through lives in scratch: inside the repo tree a
   // missing CLI package could resolve to an ambient install above the repo
   // (e.g. a global copy under ~/node_modules), making the answer machine-

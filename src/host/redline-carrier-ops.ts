@@ -959,7 +959,7 @@ export const startCarrier: RedlineOpHandler = async ({ ctx, call }) => {
       ?? (ctx.get('agents') as { get?: (id: string) => { whenIdle?(): Promise<void> } | undefined } | undefined)?.get?.(operation.carrierId)
     if (owned !== undefined) {
       void runCarrierToReturn(ctx, operationId, owned, store, control)
-        .catch((error: unknown) => { ctx.logger.warn('dsh-context-redline: carrier return failed (' + messageOf(error) + ')') })
+        .catch((error: unknown) => { ctx.logger.warn('dsh-oath: carrier return failed (' + messageOf(error) + ')') })
     }
     return redlineOk({
       operationId,

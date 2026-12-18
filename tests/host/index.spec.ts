@@ -71,9 +71,9 @@ async function boot() {
   return { ctx, fiber }
 }
 
-describe('dsh-context-redline host plugin', () => {
+describe('dsh-oath host plugin', () => {
   test('module shape: name and the sessionProjections inject gate', () => {
-    assert.equal(name, 'dsh-context-redline')
+    assert.equal(name, 'dsh-oath')
     assert.deepEqual(inject, ['sessionProjections'])
   })
 
@@ -150,7 +150,7 @@ describe('dsh-context-redline host plugin', () => {
 
   test('register-hook attribution flows through to the rendered headers', async () => {
     const { ctx } = await boot()
-    // dsh-context-redline booted before any tools service existed; a late-provided
+    // dsh-oath booted before any tools service existed; a late-provided
     // instance is wrapped on first read inside the registering plugin.
     ctx.provide('tools', { register() { return () => {} } })
     await ctx.plugin({
@@ -222,9 +222,9 @@ describe('dsh-context-redline host plugin', () => {
     assert.equal(timeline.nodes.length, 0, 'the collections stay off the wire value')
     assert.equal(timeline.requests.length, 0)
 
-    const route = routes.get('/api/dsh-context-redline/detail')
+    const route = routes.get('/api/dsh-oath/detail')
     assert.ok(route !== undefined && route.fetch !== undefined, 'the detail route registered')
-    const response = await route.fetch(new Request('http://dsh.test/api/dsh-context-redline/detail', {
+    const response = await route.fetch(new Request('http://dsh.test/api/dsh-oath/detail', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ sessionId: session.header.id }),

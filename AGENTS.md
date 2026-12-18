@@ -9,7 +9,7 @@
 
 ## Product contract
 
-`dsh-context-redline` is a DeepSeek Harness plugin that:
+`dsh-oath` is a DeepSeek Harness plugin that:
 
 1. reads the selected session's current context through public Session Query services;
 2. stores edits and delete marks only in the plugin data directory;

@@ -1,7 +1,7 @@
 /**
  * The on-disk contract for a Goal Supervisor run.
  *
- * One run owns one directory (`<dshHome>/dsh-context-redline/runs/<run-id>/`,
+ * One run owns one directory (`<dshHome>/dsh-oath/runs/<run-id>/`,
  * `<cwd>/.guard/runs/<run-id>/` or the historical `docs/guard/<run-id>/` — see
  * `run-location.ts`); `tasks.json` is the machine source of truth, `state.jsonl`
  * is append-only audit, `run.json` is the mount/mirror metadata, and `TASKS.md`
@@ -630,7 +630,7 @@ export function orderedByCompletion(
  * Where a run's machine ledger actually lives.
  *
  * `plugin-data` is the default for a new run that has a harness home: the
- * ledger sits under `<dshHome>/dsh-context-redline/runs/<runId>/`, entirely
+ * ledger sits under `<dshHome>/dsh-oath/runs/<runId>/`, entirely
  * outside the user's repository. `workspace-ignored` keeps it inside the
  * workspace but under `.guard/runs/`, which is added to `.git/info/exclude`.
  * `legacy-docs` is the historical `<cwd>/docs/guard/<runId>` layout, kept

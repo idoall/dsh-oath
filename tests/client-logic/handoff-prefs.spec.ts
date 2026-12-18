@@ -32,8 +32,8 @@ const models: CarrierModelOption[] = [
 
 describe('handoff model prefs', () => {
   test('the storage key is namespaced by this plugin', () => {
-    assert.equal(HANDOFF_PREFS_KEY, 'dsh-context-redline:action-card-model-prefs')
-    assert.ok(HANDOFF_PREFS_KEY.startsWith('dsh-context-redline:'))
+    assert.equal(HANDOFF_PREFS_KEY, 'dsh-oath:action-card-model-prefs')
+    assert.ok(HANDOFF_PREFS_KEY.startsWith('dsh-oath:'))
   })
 
   test('a missing, empty or corrupt entry is "no memory", never a crash', () => {

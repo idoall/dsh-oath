@@ -3,7 +3,7 @@
  *
  * 一条待执行记录 = 插件数据目录里的一个 JSON 文件：
  *
- *     <dshHome>/dsh-context-redline/card-schedules/<scheduleId>.json
+ *     <dshHome>/dsh-oath/card-schedules/<scheduleId>.json
  *
  * 三条不变量：
  *

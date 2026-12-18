@@ -34,7 +34,7 @@ describe('release metadata stays synchronized', () => {
   test('both READMEs and release notes name the same package, runtime and version', () => {
     for (const file of ['README.md', 'README.zh.md', `docs/releases/v${pkg.version}.md`]) {
       const text = read(file)
-      for (const expected of [pkg.version, pkg.engines.dsh, '24.22.3', `dsh-context-redline@${pkg.version}`]) {
+      for (const expected of [pkg.version, pkg.engines.dsh, '24.22.3', `dsh-oath@${pkg.version}`]) {
         assert.ok(text.includes(expected), `${file} is missing ${expected}`)
       }
     }
@@ -60,7 +60,13 @@ describe('release metadata stays synchronized', () => {
     assert.equal(changelog.split('Unreleased').length - 1, unreleasedHeadings.length)
   })
 
-  test('GitHub Release waits for successful npm publication', () => {
-    assert.match(read('.github/workflows/release.yml'), /github-release:\n\s+name: GitHub release\n\s+needs: \[package, publish\]/)
+  test('npm publication is manual, main-only, and uses trusted publishing', () => {
+    const publish = read('.github/workflows/publish.yml')
+    assert.match(publish, /^\s*workflow_dispatch:\s*$/m)
+    assert.match(publish, /^\s*id-token: write\s*$/m)
+    assert.match(publish, /github\.ref != 'refs\/heads\/main'/)
+    assert.match(publish, /pnpm run verify/)
+    assert.match(publish, /npm publish --access public/)
+    assert.doesNotMatch(publish, /NPM_TOKEN\s*:|NODE_AUTH_TOKEN\s*:/)
   })
 })

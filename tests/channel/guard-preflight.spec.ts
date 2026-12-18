@@ -990,7 +990,7 @@ describe('guard channel · plugin-data 与老台账', () => {
   test('plugin-data run 的 supervisor/switch/rollback/continue 全链路可用', async () => {
     const ops = await boot()
     // Built exactly as `guard.prepare` builds it now: an explicit harness home
-    // makes the run plugin-owned (`<home>/dsh-context-redline/runs/<id>`), so it
+    // makes the run plugin-owned (`<home>/dsh-oath/runs/<id>`), so it
     // is deliberately NOT under the checkout's `docs/guard`.
     const prepared = await prepareGuardRun(ops.cwd, {
       ...CARD,

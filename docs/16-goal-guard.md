@@ -36,7 +36,7 @@
 
 ## 存储与故障语义
 
-- 锚定卡：`$DSH_HOME/dsh-context-redline/anchors/<sessionId>.json`；
+- 锚定卡：`$DSH_HOME/dsh-oath/anchors/<sessionId>.json`；
 - 督导台账：`${runDir}`（插件数据目录 / `.guard/runs/<id>` / 历史 `docs/guard/<id>`）；
 - 卡片读不到、JSON 损坏、会话 id 不符 → 视为没有规则（不会崩、也不会假装有）；
 - 旧版本写下的卡片如果带已删除的 `sideEvalConfig` 字段，读取时丢弃该字段并回写一次，

@@ -24,7 +24,7 @@
 
 ## 能做什么
 
-- **交接技能与 Action Card。** 运行时技能 `context-redline-handoff` 把目标变成一份冻结的 L2 督导运行包：首条任务、目标、验收标准、执行纪律、四列任务表（任务 ID、标题、验收、必填写域 scope）、不经 shell 的逐 token 探针，以及每项一句理由的决策表。宿主支持 Action Cards 时，同一条回答末尾附原生 `action-card` 块（`action: dsh-context-redline:supervised-handoff`），在对话内渲染为可点卡片：目标、任务数与探针数，监督/评估模型、执行模型与视觉取证的模型行及推理等级，可展开的高级评估/执行回退模型，以及开关。点「预检并创建」走只读的 `guard.preflight` → `guard.prepare` → `anchor.start`，创建唯一一个零历史 L2 会话；全程不需要复制文本，预检红灯挡住发车，已记录 `launched` 后不会重复创建。一次定时排期（立即执行或仅一次定时）复用同一条管线。宿主不支持 Action Cards 时 JSON 只作为纯文本展示；旧确认框已下线，不再有替代弹窗。
+- **交接技能与 Action Card。** 运行时技能 `oath-handoff` 把目标变成一份冻结的 L2 督导运行包：首条任务、目标、验收标准、执行纪律、四列任务表（任务 ID、标题、验收、必填写域 scope）、不经 shell 的逐 token 探针，以及每项一句理由的决策表。宿主支持 Action Cards 时，同一条回答末尾附原生 `action-card` 块（`action: dsh-oath:supervised-handoff`），在对话内渲染为可点卡片：目标、任务数与探针数，监督/评估模型、执行模型与视觉取证的模型行及推理等级，可展开的高级评估/执行回退模型，以及开关。点「预检并创建」走只读的 `guard.preflight` → `guard.prepare` → `anchor.start`，创建唯一一个零历史 L2 会话；全程不需要复制文本，预检红灯挡住发车，已记录 `launched` 后不会重复创建。一次定时排期（立即执行或仅一次定时）复用同一条管线。宿主不支持 Action Cards 时 JSON 只作为纯文本展示；旧确认框已下线，不再有替代弹窗。
 - **SupervisorDock。** 唯一督导操作面位于输入框上方（`conversation.input.dock`，id `redline-supervisor`）：显示运行状态、阻塞原因行、停机文案、`hostGoal` / 暂停提示、模型与推理等级切换、动作错误提示、任务完成汇总，以及工作树合并与清理区。支持二次确认的继续/人工放行与回退、长跑**会话接力**（界面当前显示为「换气」；同一个 `runId`、工作树与 `tasks.json` 的干净新指挥会话），以及执行/评估模型切换。写动作受 `mergeActionBus` 并发互斥保护，回合进行中（`turnOpen`）禁用并说明原因。
 - **任务验收是确定性的。** 六项检查决定一个任务，全程没有模型参与：改动不出本任务声明的 scope；验收项点名的证据文件存在且非空；配置的探针全部由插件判定通过：本轮执行，或沿用上一轮结论（工作区没变的重复审计不重跑），退出码 0；项目冒烟命令（卡上有声明时）通过；冻结卡哈希未变（冻结的探针定义一并核对）；本任务在 `evidence/` 之外至少有一条真实改动，且 `kind:'docs'` 的任务，每一处改动只能是 `.md` 或落在 `evidence/` 里。任一项不过，任务保持 `IN_PROGRESS`，缺什么写进台账并追加一条导航消息——`notes.md` 只是自由记录，不再是机器判定依据。L2 运行目录与台账的其余规则见下文「边界」。
 - **上下文体检模块（已解耦、保留）。** 体检卡、Hook 与样式表保留在仓库中，已与旧面板和草稿表彻底解耦。`diagnostic.read` 可额外返回 `overriddenKeys` 与 `turnOpen`（严格校验；省略这些字段的老宿主仍兼容）。模块与完整测试保留，但**本轮不注册临时诊断 UI 入口**，等待后续独立入口挂载。
@@ -32,13 +32,13 @@
 
 ## 当前状态（2026-12-18）
 
-**仓库状态。** Oath 是原先 `dsh-context-redline` 代码的新名称与新仓库；当前 `dev` 分支来自该项目的 `dev` 分支。包身份与内部 `redline` 标识仍沿用旧名，npm 上的 `dsh-oath` 仍是更早的脚手架。开发在 `dev` 进行，`main` 只接收正式发布的合并。
+**仓库状态。** Oath 是原先以 `dsh-context-redline` 发布的插件的新名称与新仓库。包、bundle、locale、动作与技能身份已改为 `dsh-oath`；部分内部 `redline` 标识保留以保持兼容。npm 上的 `dsh-oath` 仍是更早的 0.0.2 脚手架，本开发代码尚未发布。开发在 `dev` 进行，`main` 只接收正式发布的合并。
 
 旧 Context 面板已**正式下线**：顶部 `conversation.view` tab、右侧栏 `sidebar.right.pane.tab`、回复跳转 `conversation.chat.assistant-actions`、`/redline` 斜杠命令与 `conversation.input.overlay` 浮层弹窗、旧弹窗确认框以及 5 项面板专用设置卡全部删除。客户端入口现在只注册双语词典、`makeViewKit`、`SupervisorDock` 与可选的 `actionCards` 交接卡片；原状态卡的督导能力已迁入 `SupervisorDock`。诊断模块已解耦保留，**没有临时诊断入口**；宿主兼容壳保留。门禁提供防回流守卫：`scripts/namespace-contract.mjs` 要求客户端所有 slot id 均为 `redline*` 且不注册 4 个退役 slot；`scripts/css-closure.mjs` 核心闭包检查不弱化、旧标记类白名单清零；`scripts/check-release-ready.mjs` 递归扫描 `src/client` 下全部 `.ts/.tsx` 的临时探针；`scripts/i18n-orphans.mjs` 要求零孤儿键；`scripts/check-docs.mjs` 校验当前文档与双语 README。详见 [docs/26](https://github.com/idoall/dsh-oath/blob/main/docs/26-action-card-first.md)。
 
 ## 安装
 
-当前源码尚未以 `dsh-oath` 发布：npm 上的包仍是更早的脚手架，`package.json` 也仍声明旧的包身份 `dsh-context-redline@0.10.1`。在包名迁移和首次发布完成前，请使用下面的本地开发安装方式。
+当前源码尚未以 `dsh-oath@0.10.1` 发布：npm 上的包仍是更早的 0.0.2 脚手架。在首次 Oath 发布完成前，请使用下面的本地开发安装方式；发布后可用 `dsh plugin --profile web add dsh-oath@<version>` 安装。
 
 需要 DeepSeek Harness <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0-0`<!-- dsh-range:end -->（最低 <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->）以及 Node.js `24.22.3+`（26.x 系列为 `26.13.1+`）。
 
@@ -52,18 +52,18 @@ dsh plugin --profile web add "link:$(pwd)"
 
 `pnpm install` 会通过 `prepare` 钩子构建，所以被 gitignore 的 `lib/` 在安装后不会缺。以 `link:` 安装时 pnpm 不会运行被链接包的脚本，改动源码后需手动 `pnpm run build`。安装或宿主代码更新后，由用户本人重启 `dsh web`。
 
-当前包身份仍是 `dsh-context-redline`，卸载命令为：
+卸载命令为：
 
 ```sh
-dsh plugin --profile web remove dsh-context-redline
+dsh plugin --profile web remove dsh-oath
 ```
 
-卸载插件不会自动删除 `$DSH_HOME/dsh-context-redline/` 中的本地草稿和操作台账。
+卸载插件不会自动删除 `$DSH_HOME/dsh-oath/` 中的本地草稿和操作台账。
 
 ## 使用
 
 1. **给目标。** 说清要达成的结果、硬约束与完成标志。
-2. **出卡。** 说“用 context-redline-handoff 技能”。技能先做只读实证，没定的事先问人（每题给推荐答案），输出四字段模板与任务表、探针和决策表；宿主支持 Action Cards 时回答末尾带对话内交接卡。
+2. **出卡。** 说“用 oath-handoff 技能”。技能先做只读实证，没定的事先问人（每题给推荐答案），输出四字段模板与任务表、探针和决策表；宿主支持 Action Cards 时回答末尾带对话内交接卡。
 3. **核对卡片。** 选择执行/评估模型、推理等级与回退模型，需要时启用视觉取证并选多模态 witness。`danger-full-access` 默认勾选；检测到 git 仓库时独立 worktree 默认勾选、可取消。严格模式只读显示且由宿主按卡片形状判定（含引入声明、两个及以上任务、或使用隔离工作树即开启）。
 4. **预检并创建。** 卡片自动预检，并提供「仅预检」与「预检并创建」；红灯禁用发车，黄灯提示；预检失败或不可读按 fail-closed 处理。也可选择一次未来定时排期。
 5. **执行与监控。** 插件跑探针与六项确定性验收，模型只在里程碑与最终收口出现；在输入框上方的 **SupervisorDock** 查看状态并干预。

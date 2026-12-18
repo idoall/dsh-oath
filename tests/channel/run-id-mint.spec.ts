@@ -145,7 +145,7 @@ describe('the taken set has six sources (docs/26 G9–G10)', () => {
     mk(join(cwd, '.agents', 'worktrees', 'guard', 'Native-Four'))
     // 宿主会再拼自己的前缀，所以同一轮运行也可能落在 dsh-guard/<runId>。
     mk(join(cwd, '.agents', 'worktrees', 'dsh-guard', 'Prefixed-Five'))
-    mk(join(home, 'dsh-context-redline', 'runs', 'Plugin-Data-Six'))
+    mk(join(home, 'dsh-oath', 'runs', 'Plugin-Data-Six'))
 
     const taken = await collectTakenRunIds({ cwd, home, gitRepo: false })
     for (const id of ['legacy-one', 'workspace-two', 'plugin-three', 'native-four', 'prefixed-five', 'plugin-data-six']) {

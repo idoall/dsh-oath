@@ -951,7 +951,7 @@ F28b 是改写，不增条数）。
 > 本节是 2026-12-18 的落地事实；旧面板已**正式下线**，不再是待办。诊断模块保留但本轮没有临时入口，宿主兼容壳保留。
 
 - **客户端入口只剩四件事**（`src/client/index.ts`）：
-  1. 双语词典注册（locale 命名空间 `dsh-context-redline`，`DICT_ZH` / `DICT_EN`）；
+  1. 双语词典注册（locale 命名空间 `dsh-oath`，`DICT_ZH` / `DICT_EN`）；
   2. `makeViewKit` 共享视图工具；
   3. `SupervisorDock` 挂载在 `conversation.input.dock`（id `redline-supervisor`）——承接原状态卡的督导能力：阻塞原因行、执行/评估模型切换、长跑换气、通用继续与回退、`hostGoal` / 暂停与恢复提示、动作失败错误提示、任务完成汇总与完工合并确认；
   4. 可选的 `actionCards` 注入：`makeHandoffActionCard` 注册督导交接卡片（`SUPERVISED_HANDOFF_ACTION`），对话内可直接预检并创建 L2 会话。

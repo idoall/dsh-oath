@@ -6,7 +6,7 @@
  * layout stays readable forever, but a NEW run belongs to the plugin unless the
  * human explicitly asks for a workspace copy:
  *
- *   - `plugin-data`      `<dshHome>/dsh-context-redline/runs/<runId>/` (default with a home)
+ *   - `plugin-data`      `<dshHome>/dsh-oath/runs/<runId>/` (default with a home)
  *   - `workspace-ignored` `<cwd>/.guard/runs/<runId>` (added to `.git/info/exclude`)
  *   - `legacy-docs`      `<cwd>/docs/guard/<runId>` (old ledgers, and the compat
  *                         default when no harness home is available)
@@ -96,7 +96,7 @@ export function harnessHomeOf(ctx: { get?(name: string): unknown } | null | unde
   }
 }
 
-/** `<home>/.dsh-context-redline/runs` equivalent, shared by every plugin-data run. */
+/** `<home>/.dsh-oath/runs` equivalent, shared by every plugin-data run. */
 export function pluginDataRunsRoot(home: string): string {
   return join(home, REDLINE_DATA_DIR_NAME, 'runs')
 }

@@ -2,7 +2,7 @@
  * The `redlineTimeline` session projection unit — the plugin's data plane.
  *
  * This is the whole Host half after the v0.9 data-path migration: instead of
- * serving snapshots over a custom `/dsh-context-redline` RPC channel, the plugin
+ * serving snapshots over a custom `/dsh-oath` RPC channel, the plugin
  * registers one pure projection unit on the harness's
  * `ctx.sessionProjections` registry. The framework then:
  *   - drives the fold per committed `session/event` (eager, incremental),

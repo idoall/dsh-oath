@@ -360,7 +360,7 @@ describe('F33 · 预检指纹交给发车，在建树之前校验', () => {
       /在预检之后被改动过/,
     )
     // 零写入：运行目录根本没建出来。
-    assert.equal(existsSync(join(home, 'dsh-context-redline', 'runs')), false, '被拒的发车不得留下运行目录')
+    assert.equal(existsSync(join(home, 'dsh-oath', 'runs')), false, '被拒的发车不得留下运行目录')
   })
 
   test('指纹一致 → 台账记下了这份指纹（发车能带着它进落地）', async () => {

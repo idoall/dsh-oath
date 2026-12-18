@@ -7,7 +7,7 @@
  * settings or another plugin's storage key.
  *
  * The one authority for the key name is {@link HANDOFF_PREFS_KEY}; the
- * namespace contract test asserts its `dsh-context-redline:` prefix.
+ * namespace contract test asserts its `dsh-oath:` prefix.
  *
  * Stale entries are DROPPED, not trusted: a provider/model that the live
  * catalog no longer lists falls back to "follow the main session" and reports
@@ -17,7 +17,7 @@
 import type { CarrierModelOption, HandoffSessionModel } from './redlineChannel'
 
 /** The localStorage key of the card's model memory (namespaced by contract). */
-export const HANDOFF_PREFS_KEY = 'dsh-context-redline:action-card-model-prefs'
+export const HANDOFF_PREFS_KEY = 'dsh-oath:action-card-model-prefs'
 
 /** One remembered route: provider+model only; the effort is remembered apart. */
 export interface HandoffRoutePref {

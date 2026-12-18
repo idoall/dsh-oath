@@ -201,7 +201,7 @@ describe('goal-supervisor · 销毁溯源', () => {
     // 开发工作树里的源码帧也在本插件根目录下，不能被当成“谁触发的”。
     const nested = disposeTraceOf([
       'Error',
-      '    at listener (file:///r/dsh-context-redline/.agents/worktrees/wt/src/host/goal-supervisor/attach.ts:1:1)',
+      '    at listener (file:///r/dsh-oath/.agents/worktrees/wt/src/host/goal-supervisor/attach.ts:1:1)',
       '    at watchDog (/app/watchdog.js:9:9)',
     ].join('\n'))
     assert.equal(nested.trigger, 'at watchDog (/app/watchdog.js:9:9)')

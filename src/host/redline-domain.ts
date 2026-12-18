@@ -372,7 +372,7 @@ export async function anchorGate(ctx: Context, sessionId: string): Promise<Redli
 /**
  * The store of one EXISTING run, whichever layout holds it.
  *
- * A new run is plugin-owned (`<home>/dsh-context-redline/runs/<id>`), so hard-coding
+ * A new run is plugin-owned (`<home>/dsh-oath/runs/<id>`), so hard-coding
  * `docs/guard` here made every channel write answer "run is missing" for a run
  * whose ledger sat on disk (U03 leftover). The historical path stays the fallback,
  * which keeps a missing ledger answering exactly what it answered before.

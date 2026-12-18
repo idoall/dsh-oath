@@ -63,7 +63,7 @@ describe('redline carrier store', () => {
 
     const op = operation()
     await store.write(op)
-    const dir = join(home, 'dsh-context-redline')
+    const dir = join(home, 'dsh-oath')
     assert.deepEqual(await readdir(dir), [carrierFileName(op.opId)])
     assert.deepEqual(await store.read(op.opId), { ok: true, operation: op })
   })
@@ -75,7 +75,7 @@ describe('redline carrier store', () => {
     [JSON.stringify({ schemaVersion: 999 }), 'schema'],
   ])('refuses an existing invalid ledger (%s)', async (raw, code) => {
     const { home, store } = await harness()
-    const dir = join(home, 'dsh-context-redline')
+    const dir = join(home, 'dsh-oath')
     await mkdir(dir, { recursive: true })
     await writeFile(join(dir, carrierFileName('broken')), raw)
     await rejectsCode(store.read('broken'), code)
@@ -83,7 +83,7 @@ describe('redline carrier store', () => {
 
   test('refuses a valid operation stored under another operation identity', async () => {
     const { home, store } = await harness()
-    const dir = join(home, 'dsh-context-redline')
+    const dir = join(home, 'dsh-oath')
     await mkdir(dir, { recursive: true })
     await writeFile(join(dir, carrierFileName('expected')), JSON.stringify(operation('other')))
     await rejectsCode(store.read('expected'), 'identity')
@@ -93,7 +93,7 @@ describe('redline carrier store', () => {
     const { home, store } = await harness()
     await store.write(operation('zeta'))
     await store.write(operation('alpha'))
-    const dir = join(home, 'dsh-context-redline')
+    const dir = join(home, 'dsh-oath')
     await writeFile(join(dir, 'notes.json'), '{}')
     await writeFile(join(dir, 'redline-carrier-ignore.txt'), '{}')
     assert.deepEqual(await store.listOperationIds(), ['alpha', 'zeta'])
@@ -107,7 +107,7 @@ describe('redline carrier store', () => {
     const { home, store: initial } = await harness()
     const old = operation('atomic')
     await initial.write(old)
-    const target = join(home, 'dsh-context-redline', carrierFileName(old.opId))
+    const target = join(home, 'dsh-oath', carrierFileName(old.opId))
     const oldBytes = await readFile(target, 'utf8')
     const baseFs = initial.fileSystem
     let renamedFrom = ''
@@ -133,7 +133,7 @@ describe('redline carrier store', () => {
     const { home, store: initial } = await harness()
     const old = operation('write-failure')
     await initial.write(old)
-    const target = join(home, 'dsh-context-redline', carrierFileName(old.opId))
+    const target = join(home, 'dsh-oath', carrierFileName(old.opId))
     const oldBytes = await readFile(target, 'utf8')
     const baseFs = initial.fileSystem
     let temp = ''
@@ -176,7 +176,7 @@ describe('redline carrier store', () => {
   test('rejects mutation of missing or corrupt state and invalid updater identity/revision', async () => {
     const { home, store } = await harness()
     await rejectsCode(store.mutate('missing', value => value), 'missing')
-    const dir = join(home, 'dsh-context-redline')
+    const dir = join(home, 'dsh-oath')
     await mkdir(dir, { recursive: true })
     await writeFile(join(dir, carrierFileName('bad')), ' ')
     await rejectsCode(store.mutate('bad', value => value), 'corrupt')

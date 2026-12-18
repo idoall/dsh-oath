@@ -66,7 +66,7 @@ function card(tasks) {
     '兼容 | 基线已有同名文件 | node scripts/new.mjs',
     '交互 | 重复点击 | node scripts/new.mjs',
     F, '', F + 'action-card',
-    JSON.stringify({ action: 'dsh-context-redline:supervised-handoff', title: 'carryIn 最小验证', brief: '引入一个脚本并跑它', details }),
+    JSON.stringify({ action: 'dsh-oath:supervised-handoff', title: 'carryIn 最小验证', brief: '引入一个脚本并跑它', details }),
     F, ''].join('\n')
 }
 const src = tmp + '/src'

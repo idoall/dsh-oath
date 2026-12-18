@@ -115,7 +115,7 @@ async function boot(options: {
         spawnCalls.push({ caller, request })
         if (withTeams === 'throw') throw new Error('official team temporarily unavailable')
         if (withTeams === 'undefined-result') return undefined
-        return { member: { id: 'member-1', name: '上下文批改 · test', role: 'teammate', phase: 'active' } }
+        return { member: { id: 'member-1', name: 'Oath 守约 · test', role: 'teammate', phase: 'active' } }
       },
     })
   }

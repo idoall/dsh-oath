@@ -39,7 +39,7 @@ export type FirstTaskResult =
   | { ok: false; code: 'empty-task'; message: string }
 
 /** 逐字带入那几段改后正文时用的分隔标题（子会话一眼能看出哪些是"改好的上下文"）。 */
-export const CARRIED_HEADING = '以下是我在「上下文批改」里改好的上下文，后面的工作请按这个版本来（逐字，未作任何删改）：'
+export const CARRIED_HEADING = '以下是我在「Oath 守约」里改好的上下文，后面的工作请按这个版本来（逐字，未作任何删改）：'
 
 /**
  * 组装子会话的首条任务：**人写的任务** + **逐字带入的改后正文**。

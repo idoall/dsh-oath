@@ -20,7 +20,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { iterationLedgerHintOf } from '../shared/redline-iteration-ledger'
 
-export const EXECUTION_SKILL_NAME = 'context-redline-execution'
+export const EXECUTION_SKILL_NAME = 'oath-execution'
 
 export const EXECUTION_SKILL_DESCRIPTION =
   'Apply the execution-stage hard rules whenever a long-running task, milestone fan-out, or subagent delegation must keep its goal and evidence intact across turns: the main session plans and dispatches, children return short conclusions with on-disk evidence paths, green is verified rather than manufactured, and milestones pass a user-perspective review before they count as done. It also carries the Action Card review-and-fix loop (development, review and repair are independent fresh subagents, and the loop only converges at zero findings) plus the dispatch contract: a child receives the task acceptance and frozen probe commands, self-verifies in the same turn before reporting, and rolls a four-line iteration ledger forward between turns.'
@@ -31,7 +31,7 @@ export const EXECUTION_SKILL_WHEN_TO_USE =
 /** 迭代账本四项的人话提示；词表唯一来源在 `shared/redline-iteration-ledger`。 */
 const ITERATION_LEDGER_HINT = iterationLedgerHintOf()
 
-export const EXECUTION_SKILL_CONTENT = `# 执行期硬纪律（context-redline-execution）
+export const EXECUTION_SKILL_CONTENT = `# 执行期硬纪律（oath-execution）
 
 本技能是**运行时规则**：只写入 \`systemPrompt.context\` 运行时上下文；不修改宿主系统提示词，也不修改工具定义（平台层归 preset 所有）。执行会话与其派出的子会话都按需加载。
 
@@ -94,7 +94,7 @@ export interface ExecutionSkillRegistration {
   readonly content: string
   /**
    * 只给模型调用，不在用户输入 `/` 时露出：执行期纪律由交接技能
-   * （`context-redline-handoff`）指引按需加载，用户侧只看到一个插件 skill。
+   * （`oath-handoff`）指引按需加载，用户侧只看到一个插件 skill。
    */
   readonly invocation: { readonly modelInvocable: true; readonly userInvocable: false }
 }
@@ -128,7 +128,7 @@ export function registerExecutionSkill(ctx: Context): void {
         const skills = c.get('skills') as SkillsFace | undefined
         const register = skills?.register?.bind(skills)
         if (register === undefined) return
-        c.effect(() => register(executionSkillRegistration()), 'dsh-context-redline: execution skill')
+        c.effect(() => register(executionSkillRegistration()), 'dsh-oath: execution skill')
       } catch {
         // Skill registration is optional; a hostile registry must never take
         // the redline panel down with it.

@@ -7,5 +7,5 @@
 # reads `pkg.name`) and this loader row are one identity. A mismatch raises
 # `loaded without registering "<id>"` at boot (`docs/01` F3).
 - insert:
-    - id: dsh-context-redline
-      name: dsh-context-redline
+    - id: dsh-oath
+      name: dsh-oath

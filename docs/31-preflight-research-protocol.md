@@ -86,7 +86,7 @@
 ## 证据
 - src/shared/version.ts:18 — SUPPORTED_DSH_RANGE 是唯一的区间字面量
 - dsh --version → 0.3.0-alpha.1（退出码 0）
-- dsh --profile web --dump-config → 退出码 0，输出含 `- id: dsh-context-redline`
+- dsh --profile web --dump-config → 退出码 0，输出含 `- id: dsh-oath`
 
 ## 卡点
 - 条目缺失时，dump-config 分不清「没装」与「被跳过」，结论只能说「没加载」

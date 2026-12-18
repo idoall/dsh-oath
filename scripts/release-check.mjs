@@ -82,7 +82,7 @@ export function planSteps(opts = {}) {
       label: '组成树（插件并排无冲突）',
       gate: 'dump-config',
       command: 'dsh --profile web --dump-config',
-      expect: 'dsh-context-redline',
+      expect: 'dsh-oath',
     })
   }
   return steps

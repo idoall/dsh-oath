@@ -329,7 +329,7 @@ describe('supervised preset preservation (PTC support)', () => {
 
     // The frozen ledger is the return-path authority: both the carrier and the
     // config it will hand back must carry the untouched `ptc` preset.
-    const dataDir = join(h.home, 'dsh-context-redline')
+    const dataDir = join(h.home, 'dsh-oath')
     const carrierFiles = (await readdir(dataDir)).filter(file => file.startsWith('redline-carrier-'))
     assert.equal(carrierFiles.length, 1, 'exactly one carrier operation must be persisted')
     const stored = JSON.parse(await readFile(join(dataDir, carrierFiles[0] as string), 'utf8')) as {

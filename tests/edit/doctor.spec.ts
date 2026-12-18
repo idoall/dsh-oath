@@ -13,7 +13,7 @@ import {
   type DoctorFacts,
 } from '../../src/shared/doctor'
 
-const PLUGIN = 'dsh-context-redline'
+const PLUGIN = 'dsh-oath'
 
 /** 一份贴近真实 dump-config 的片段：本插件条目前后都有别的插件。 */
 const DUMP_WITH_PLUGIN = [
@@ -24,9 +24,9 @@ const DUMP_WITH_PLUGIN = [
   '# == dsh-context',
   '- id: dsh-context',
   '  name: dsh-context',
-  '# == dsh-context-redline',
-  '- id: dsh-context-redline',
-  '  name: dsh-context-redline',
+  '# == dsh-oath',
+  '- id: dsh-oath',
+  '  name: dsh-oath',
   '- id: auto-review',
   "  name: '@deepseek-ai/dsh-experimental-auto-review'",
 ].join('\n')
@@ -57,7 +57,7 @@ describe('versionVerdictOf', () => {
       const verdict = versionVerdictOf(version)
       assert.equal(verdict.support, 'unsupported', version)
       assert.match(verdict.summary, /高于支持上限/, version)
-      assert.match(verdict.remedy ?? '', /add dsh-context-redline@latest/, version)
+      assert.match(verdict.remedy ?? '', /add dsh-oath@latest/, version)
     }
   })
 
@@ -84,27 +84,27 @@ describe('pluginEntriesOf / pluginEntryOf', () => {
   test('matches by exact name or id, never by prefix', () => {
     const entries = pluginEntriesOf(DUMP_WITH_PLUGIN, PLUGIN)
     assert.equal(entries.length, 1)
-    assert.deepEqual(entries[0], { id: 'dsh-context-redline', name: 'dsh-context-redline', disabled: false })
+    assert.deepEqual(entries[0], { id: 'dsh-oath', name: 'dsh-oath', disabled: false })
     assert.equal(pluginEntriesOf(DUMP_WITH_PLUGIN, 'dsh-context').length, 1, 'the sibling plugin must not be ours')
   })
 
   test('reads disabled: true and !!js conditional rows', () => {
-    const disabled = ['- id: dsh-context-redline', '  name: dsh-context-redline', '  disabled: true'].join('\n')
+    const disabled = ['- id: dsh-oath', '  name: dsh-oath', '  disabled: true'].join('\n')
     assert.equal(pluginEntryOf(disabled, PLUGIN)?.disabled, true)
 
     const conditional = [
-      '- id: dsh-context-redline',
-      '  name: dsh-context-redline',
+      '- id: dsh-oath',
+      '  name: dsh-oath',
       '  disabled: !!js "!ctx.get(\'profileContext\')"',
     ].join('\n')
     assert.equal(pluginEntryOf(conditional, PLUGIN)?.disabled, 'conditional')
   })
 
   test('unquotes scoped names and accepts a scoped install of this plugin', () => {
-    const output = ['- id: redline', "  name: '@idoall/dsh-context-redline'"].join('\n')
+    const output = ['- id: redline', "  name: '@idoall/dsh-oath'"].join('\n')
     assert.deepEqual(pluginEntryOf(output, PLUGIN), {
       id: 'redline',
-      name: '@idoall/dsh-context-redline',
+      name: '@idoall/dsh-oath',
       disabled: false,
     })
   })
@@ -112,10 +112,10 @@ describe('pluginEntriesOf / pluginEntryOf', () => {
   test('a nested config list never starts a new row', () => {
     const output = [
       '- id: outer',
-      '  name: dsh-context-redline',
+      '  name: dsh-oath',
       '  config:',
       '    - id: nested',
-      '      name: dsh-context-redline',
+      '      name: dsh-oath',
     ].join('\n')
     const entries = pluginEntriesOf(output, PLUGIN)
     assert.equal(entries.length, 1)
@@ -124,11 +124,11 @@ describe('pluginEntriesOf / pluginEntryOf', () => {
 
   test('an enabled duplicate wins over a disabled one', () => {
     const both = [
-      '- id: dsh-context-redline',
-      '  name: dsh-context-redline',
+      '- id: dsh-oath',
+      '  name: dsh-oath',
       '  disabled: true',
-      '- id: dsh-context-redline-user',
-      '  name: dsh-context-redline',
+      '- id: dsh-oath-user',
+      '  name: dsh-oath',
     ].join('\n')
     assert.equal(pluginEntryOf(both, PLUGIN)?.disabled, false)
   })
@@ -150,7 +150,7 @@ describe('doctorReportOf', () => {
     const report = doctorReportOf(facts({ cliVersion: '0.4.0-alpha.1' }))
     assert.equal(report.exitCode, 1)
     assert.equal(report.support, 'unsupported')
-    assert.match(report.remedy.join('\n'), /dsh plugin --profile web add dsh-context-redline@latest/)
+    assert.match(report.remedy.join('\n'), /dsh plugin --profile web add dsh-oath@latest/)
     assert.doesNotMatch(report.remedy.join('\n'), /\{profile\}/, 'the placeholder must be substituted')
   })
 
@@ -160,11 +160,11 @@ describe('doctorReportOf', () => {
     assert.equal(report.load, 'absent')
     assert.match(report.conclusion, /重启也起不来/)
     assert.ok(report.remedy.some(line => line.includes('skipping profile bundle')), 'the troubleshooting order belongs to the remedy')
-    assert.ok(report.remedy.some(line => line.includes('add dsh-context-redline')))
+    assert.ok(report.remedy.some(line => line.includes('add dsh-oath')))
   })
 
   test('a disabled row => exit 1', () => {
-    const output = ['- id: dsh-context-redline', '  name: dsh-context-redline', '  disabled: true'].join('\n')
+    const output = ['- id: dsh-oath', '  name: dsh-oath', '  disabled: true'].join('\n')
     const report = doctorReportOf(facts({ dumpConfig: { output } }))
     assert.equal(report.exitCode, 1)
     assert.equal(report.load, 'disabled')

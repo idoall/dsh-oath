@@ -809,7 +809,7 @@ describe('guard-card-lint · 末尾 action-card JSON 的定位', () => {
     const prose = '\n> 按技能要求，在卡片末尾附 action-card JSON 块，供插件读取计划。\n\n'
     if (!options.includeJson) return body + prose
     return body + prose + '```action-card\n'
-      + JSON.stringify({ action: 'dsh-context-redline:supervised-handoff', title: '接管脚本', brief: '跑通接入', details })
+      + JSON.stringify({ action: 'dsh-oath:supervised-handoff', title: '接管脚本', brief: '跑通接入', details })
       + '\n```\n'
   }
 
@@ -889,7 +889,7 @@ describe('guard-card-lint · 畸形 action-card 计划不得被静默丢弃', ()
       probes: [{ taskId: 'T1', command: 'node scripts/ok.mjs' }],
     }
     return card() + '\n```action-card\n'
-      + JSON.stringify({ action: 'dsh-context-redline:supervised-handoff', title: '计划', brief: '冻结', details })
+      + JSON.stringify({ action: 'dsh-oath:supervised-handoff', title: '计划', brief: '冻结', details })
       + '\n```\n'
   }
 
@@ -1001,7 +1001,7 @@ describe('guard-card-lint · 落点冲突（F22）', () => {
     }
     const file = join(root, 'card.md')
     await writeFile(file, card() + '\n```action-card\n'
-      + JSON.stringify({ action: 'dsh-context-redline:supervised-handoff', title: '接管', brief: '两个脚本', details })
+      + JSON.stringify({ action: 'dsh-oath:supervised-handoff', title: '接管', brief: '两个脚本', details })
       + '\n```\n', 'utf8')
     return file
   }
@@ -1074,7 +1074,7 @@ describe('guard-card-lint · 仅大小写不同的落点跟随本机语义（F22
     }
     const file = join(root, 'card.md')
     await writeFile(file, card() + '\n```action-card\n'
-      + JSON.stringify({ action: 'dsh-context-redline:supervised-handoff', title: '接管', brief: '大小写', details })
+      + JSON.stringify({ action: 'dsh-oath:supervised-handoff', title: '接管', brief: '大小写', details })
       + '\n```\n', 'utf8')
     const result = await run(['--card', file, '--root', root, '--json'])
     // 期望值来自磁盘事实（独立的 lstat 取证），不是来自被测的探测函数。
@@ -1135,7 +1135,7 @@ describe('guard-card-lint · 引入声明首尾空白与其余入口同口径（
     }
     const file = join(root, 'card.md')
     await writeFile(file, card() + '\n```action-card\n'
-      + JSON.stringify({ action: 'dsh-context-redline:supervised-handoff', title: '接管', brief: '一个脚本', details })
+      + JSON.stringify({ action: 'dsh-oath:supervised-handoff', title: '接管', brief: '一个脚本', details })
       + '\n```\n', 'utf8')
     return file
   }
@@ -1176,7 +1176,7 @@ describe('guard-card-lint · 引入声明首尾空白与其余入口同口径（
       probes: [{ taskId: 'T1', command: 'node scripts/ok.mjs' }],
     }
     await writeFile(file, card() + '\n```action-card\n'
-      + JSON.stringify({ action: 'dsh-context-redline:supervised-handoff', title: '接管', brief: '空来源', details })
+      + JSON.stringify({ action: 'dsh-oath:supervised-handoff', title: '接管', brief: '空来源', details })
       + '\n```\n', 'utf8')
     const result = await run(['--card', file, '--root', root, '--json'])
     assert.equal(result.code, 1, result.stdout)
@@ -1200,7 +1200,7 @@ describe('guard-card-lint --json-card（先验再贴）', () => {
    * 这份卡，所以它必须是一张真能贴出去的卡。
    */
   const validCard = (): string => JSON.stringify({
-    action: 'dsh-context-redline:supervised-handoff',
+    action: 'dsh-oath:supervised-handoff',
     title: '导出切片',
     brief: '一条可观察的端到端切片',
     details: {
@@ -1326,7 +1326,7 @@ describe('F1 · 自检 CLI：refactor / experiment 必须有探针（--json-card
     probes,
   })
   const cardOf = (details: Record<string, unknown>): string => JSON.stringify({
-    action: 'dsh-context-redline:supervised-handoff',
+    action: 'dsh-oath:supervised-handoff',
     title: '重构导出',
     brief: '只重构不改行为',
     details,
@@ -1470,7 +1470,7 @@ describe('guard-card-lint --json-card · 贴卡前体检 8 项（R2）', () => {
     }
     const file = join(root, 'exam-card.json')
     await writeFile(file, JSON.stringify({
-      action: 'dsh-context-redline:supervised-handoff',
+      action: 'dsh-oath:supervised-handoff',
       title: '导出切片',
       brief: '一条可观察的端到端切片',
       details,
@@ -1656,7 +1656,7 @@ describe('guard-card-lint --json-card · 与宿主 guard.preflight 同源（计�
   async function writeCard(root: string, details: Record<string, unknown>): Promise<string> {
     const file = join(root, 'card.json')
     await writeFile(file, JSON.stringify({
-      action: 'dsh-context-redline:supervised-handoff',
+      action: 'dsh-oath:supervised-handoff',
       title: '接管脚本',
       brief: '引入上一轮的脚本并跑通',
       details,
@@ -1886,7 +1886,7 @@ describe('guard-card-lint --json-card · 与宿主 guard.preflight 同源（计�
     const root = await fixture()
     const file = join(root, 'card.md')
     const valid = JSON.stringify({
-      action: 'dsh-context-redline:supervised-handoff',
+      action: 'dsh-oath:supervised-handoff',
       title: '导出切片',
       brief: '一条可观察的端到端切片',
       details: {
@@ -1927,7 +1927,7 @@ describe('guard-card-lint --json-card · 与宿主 guard.preflight 同源（计�
 describe('guard-card-lint · action-card 围栏与宿主 actionCardFences 同口径（P2）', () => {
   /** 一张能过 schema 与体检 8 项的卡（与 --json-card 的正例同形）。 */
   const validCard = (): string => JSON.stringify({
-    action: 'dsh-context-redline:supervised-handoff',
+    action: 'dsh-oath:supervised-handoff',
     title: '导出切片',
     brief: '一条可观察的端到端切片',
     details: {
@@ -2020,7 +2020,7 @@ describe('guard-card-lint · action-card 围栏与宿主 actionCardFences 同口
     const file = join(root, 'card.md')
     const text = [
       '```action-card',
-      '{ "action": "dsh-context-redline:supervised-handoff", ', // 坏 JSON
+      '{ "action": "dsh-oath:supervised-handoff", ', // 坏 JSON
       '```',
       '',
       '```action-card',
@@ -2089,7 +2089,7 @@ describe('guard-card-lint · action-card 围栏与宿主 actionCardFences 同口
       }],
       probes: [{ taskId: 'T1', command: 'node scripts/from-other.mjs' }],
     }
-    const json = JSON.stringify({ action: 'dsh-context-redline:supervised-handoff', title: '接管脚本', brief: '跑通接入', details })
+    const json = JSON.stringify({ action: 'dsh-oath:supervised-handoff', title: '接管脚本', brief: '跑通接入', details })
     const text = card({ probes: '```text\nT1 | node scripts/from-other.mjs\n```' })
       + '\n- ```action-card\n  ' + json + '\n  ```\n'
     await writeFile(file, text, 'utf8')
@@ -2115,7 +2115,7 @@ describe('guard-card-lint · action-card 围栏与宿主 actionCardFences 同口
       }],
       probes: [{ taskId: 'T1', command: 'node scripts/from-other.mjs' }],
     }
-    const json = JSON.stringify({ action: 'dsh-context-redline:supervised-handoff', title: '接管脚本', brief: '跑通接入', details })
+    const json = JSON.stringify({ action: 'dsh-oath:supervised-handoff', title: '接管脚本', brief: '跑通接入', details })
     const text = card({ probes: '```text\nT1 | node scripts/from-other.mjs\n```' })
       + '\n```action-card\n{ 坏掉的 JSON\n```\n```action-card\n' + json + '\n```\n'
     await writeFile(file, text, 'utf8')
@@ -2141,7 +2141,7 @@ describe('guard-card-lint · action-card 围栏与宿主 actionCardFences 同口
       }],
       probes: [{ taskId: 'T1', command: 'node scripts/from-other.mjs' }],
     }
-    const json = JSON.stringify({ action: 'dsh-context-redline:supervised-handoff', title: '接管脚本', brief: '跑通接入', details })
+    const json = JSON.stringify({ action: 'dsh-oath:supervised-handoff', title: '接管脚本', brief: '跑通接入', details })
     const text = card({ probes: '```text\nT1 | node scripts/from-other.mjs\n```' })
       + '\n    ```action-card\n    ' + json + '\n    ```\n'
     await writeFile(file, text, 'utf8')

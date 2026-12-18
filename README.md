@@ -24,7 +24,7 @@
 
 ## Features
 
-- **Handoff skill and Action Card.** The runtime skill `context-redline-handoff` turns a goal into a frozen L2 supervised-run package: first task, goal, acceptance criteria, discipline, a four-column task table (id, title, acceptance, required write scope), token-by-token probes without a shell, and a per-row decision table. When the host supports Action Cards, the same answer ends with a native `action-card` block (`action: dsh-context-redline:supervised-handoff`) rendered inline in the conversation: goal, task and probe counts, supervisor/evaluator, executor and visual evidence model rows with reasoning levels, advanced evaluator/executor fallback rows, and switches. **Pre-flight and create** runs read-only `guard.preflight` → `guard.prepare` → `anchor.start` and creates one zero-history L2 conversation; no text is copied, red pre-flight blocks launch, and the recorded `launched` state prevents a second conversation. A one-time scheduled launch ("Start now" or scheduled once) uses the same path. Without Action Cards the JSON is shown as plain text; there is no retired confirmation dialog to replace it.
+- **Handoff skill and Action Card.** The runtime skill `oath-handoff` turns a goal into a frozen L2 supervised-run package: first task, goal, acceptance criteria, discipline, a four-column task table (id, title, acceptance, required write scope), token-by-token probes without a shell, and a per-row decision table. When the host supports Action Cards, the same answer ends with a native `action-card` block (`action: dsh-oath:supervised-handoff`) rendered inline in the conversation: goal, task and probe counts, supervisor/evaluator, executor and visual evidence model rows with reasoning levels, advanced evaluator/executor fallback rows, and switches. **Pre-flight and create** runs read-only `guard.preflight` → `guard.prepare` → `anchor.start` and creates one zero-history L2 conversation; no text is copied, red pre-flight blocks launch, and the recorded `launched` state prevents a second conversation. A one-time scheduled launch ("Start now" or scheduled once) uses the same path. Without Action Cards the JSON is shown as plain text; there is no retired confirmation dialog to replace it.
 - **SupervisorDock.** The single supervisor surface sits above the composer (`conversation.input.dock`, id `redline-supervisor`). It shows run state, block-reason rows, stop copy, `hostGoal`/pause notices, model/effort switches, action errors, completion summary, and the worktree merge/cleanup area. It supports resume/override with double-click confirmation, rollback, long-run **session relay** (`breathe` in the current UI: a clean new commander session for the same `runId`, worktree and `tasks.json`), and executor/evaluator model switching. Write actions respect `mergeActionBus` concurrency and are disabled while a turn is open.
 - **Task acceptance is deterministic.** Six checks decide a task, with no model in the loop: the changed set stays inside the task's declared `scope`; every acceptance item that names an evidence file has one that exists and is non-empty; every configured probe exited 0 — the plugin runs them itself, or carries over the last result on an unchanged workspace instead of re-running; the project smoke command (when the card declares one) passed; the frozen-card hash still matches; and the task really changed something outside `evidence/` — a task declared `kind:'docs'` may only change `.md` files or paths under `evidence/`. A failed check leaves the task `IN_PROGRESS`, writes what is missing to the ledger and appends one navigation message — `notes.md` is a free-form record, not a machine trigger.
 - **Context diagnostics module (decoupled, retained).** The diagnostic card, hook and stylesheet remain in the repository and are fully decoupled from the retired panel and draft table. `diagnostic.read` may additionally return `overriddenKeys` and `turnOpen` (strictly validated; old hosts that omit them still work). The module is preserved with complete tests, but **this round adds no temporary diagnostic UI entry**; it waits for a future independent entry.
@@ -32,13 +32,13 @@
 
 ## Current status (2026-12-18)
 
-**Repository status.** Oath is the new name and repository for the code formerly developed as `dsh-context-redline`; this `dev` branch is seeded from that project's `dev` branch. The package identity and internal `redline` identifiers still use the old name, and the published `dsh-oath` npm package is still the earlier scaffold. Development happens on `dev`; `main` only receives released merges.
+**Repository status.** Oath is the new name and repository for the plugin formerly published as `dsh-context-redline`. The package, bundle, locale, action and skill identities now use `dsh-oath`; some internal `redline` identifiers remain for compatibility. The published `dsh-oath` npm package is still the earlier 0.0.2 scaffold until this development code is released. Development happens on `dev`; `main` only receives released merges.
 
 The old Context panel is **officially retired**. The top `conversation.view` tab, right-sidebar `sidebar.right.pane.tab`, reply jump `conversation.chat.assistant-actions`, `/redline` slash command and `conversation.input.overlay` popup, the old modal confirmation box, and the five-setting panel settings card were deleted. The client entry now only registers bilingual dictionaries, `makeViewKit`, `SupervisorDock`, and the optional `actionCards` handoff body. The former status-card supervisor abilities moved to `SupervisorDock`. Diagnostics remain decoupled with **no temporary diagnostics entry**; the host compatibility shell remains. Gates guard against regression: `scripts/namespace-contract.mjs` requires all client slot ids to be `redline*` and none of the four retired slots to be registered; `scripts/css-closure.mjs` keeps its core closure checks with an empty old marker whitelist; `scripts/check-release-ready.mjs` recursively scans every `.ts/.tsx` under `src/client` for temporary probes; `scripts/i18n-orphans.mjs` requires zero orphan keys; `scripts/check-docs.mjs` checks current docs and bilingual READMEs. Details are in [docs/26](https://github.com/idoall/dsh-oath/blob/main/docs/26-action-card-first.md).
 
 ## Install
 
-This source tree is not yet published as `dsh-oath`: the npm package is still the earlier scaffold, and `package.json` still declares the legacy package identity `dsh-context-redline@0.10.1`. Use the local development flow below until the package rename and first release land.
+This source tree is not yet published as `dsh-oath@0.10.1`: the npm package is still the earlier 0.0.2 scaffold. Use the local development flow below until the first Oath release lands; after release, install with `dsh plugin --profile web add dsh-oath@<version>`.
 
 DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0-0`<!-- dsh-range:end --> (minimum <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->) and Node.js `24.22.3+` (`26.13.1+` for the 26.x line) are required.
 
@@ -52,18 +52,18 @@ dsh plugin --profile web add "link:$(pwd)"
 
 `pnpm install` builds through the `prepare` hook, so the gitignored `lib/` exists after installing. With a `link:` install pnpm does not run linked-package scripts, so rebuild with `pnpm run build` after source changes. After installing or updating host code, the user restarts `dsh web`.
 
-The current package identity is still `dsh-context-redline`. Uninstall with:
+Uninstall with:
 
 ```sh
-dsh plugin --profile web remove dsh-context-redline
+dsh plugin --profile web remove dsh-oath
 ```
 
-Uninstalling does not automatically delete local drafts and operation ledgers under `$DSH_HOME/dsh-context-redline/`.
+Uninstalling does not automatically delete local drafts and operation ledgers under `$DSH_HOME/dsh-oath/`.
 
 ## Usage
 
 1. **Give the goal.** State the outcome, hard constraints and completion signal.
-2. **Emit a card.** Say “use the context-redline-handoff skill”. It gathers read-only evidence, asks undecided questions with recommended answers, and returns the four-field template plus the task table, probes and decision table. When the host supports Action Cards the answer includes the inline handoff card.
+2. **Emit a card.** Say “use the oath-handoff skill”. It gathers read-only evidence, asks undecided questions with recommended answers, and returns the four-field template plus the task table, probes and decision table. When the host supports Action Cards the answer includes the inline handoff card.
 3. **Review the card.** Pick executor/evaluator models, effort levels and fallbacks; enable visual evidence with a multimodal witness if needed. `danger-full-access` is ticked by default; the isolated-worktree switch is pre-ticked for git repositories and can be turned off. Strict mode is read-only and decided by the host from the card shape (carry-in, two or more tasks, or an isolated worktree enforce it).
 4. **Pre-flight and create.** The card auto-preflights and offers **Pre-flight only** and **Pre-flight and create**; red items disable launch, yellow items warn, and a failed or unreadable pre-flight is fail-closed. The same action can be scheduled once for a future date/time.
 5. **Run and watch.** The plugin runs probes and the six deterministic acceptance checks; the model judges only at milestones and final acceptance. Watch and intervene from the **SupervisorDock** above the composer.

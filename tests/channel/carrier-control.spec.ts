@@ -324,7 +324,7 @@ describe('运行时规则模式（0.3.0）', () => {
     const result = await createRedlineSessionControl(h.ctx).start(request({ runtimeAnchor: ANCHOR }))
     assert.equal(result.ok, true)
     assert.deepEqual(h.runtimeContexts, [{
-      name: 'dsh-context-redline:anchor',
+      name: 'dsh-oath:anchor',
       order: 10000,
       text: ANCHOR,
       interpolate: false,

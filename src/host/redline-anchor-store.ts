@@ -2,7 +2,7 @@
  * L1 rule-card persistence (`docs/21` §4.2.1).
  *
  * An anchored conversation keeps its frozen card (goal / acceptance / discipline) in
- * the PLUGIN data directory — `<dshHome>/dsh-context-redline/anchors/<safeSessionId>.json` —
+ * the PLUGIN data directory — `<dshHome>/dsh-oath/anchors/<safeSessionId>.json` —
  * never in the user's repository. That is the whole point of L1: a cold start must be
  * able to re-declare the same card without leaving a single file under `cwd`.
  *
@@ -123,7 +123,7 @@ export interface AnchorWriteResult {
 }
 
 export interface RedlineAnchorStore {
-  /** Absolute `<dshHome>/dsh-context-redline/anchors`. */
+  /** Absolute `<dshHome>/dsh-oath/anchors`. */
   readonly directory: string
   read(sessionId: string): Promise<AnchorRecord | null>
   write(record: AnchorRecord): Promise<AnchorWriteResult>
@@ -580,7 +580,7 @@ export async function reportAnchorFailure(
     message: (error instanceof Error ? error.message : String(error)).slice(0, 500),
   }
   try {
-    ctx.logger?.warn?.('dsh-context-redline: L1 rule card was not persisted (' + entry.code + ', ' + entry.sessionId + '): ' + entry.message)
+    ctx.logger?.warn?.('dsh-oath: L1 rule card was not persisted (' + entry.code + ', ' + entry.sessionId + '): ' + entry.message)
   } catch { /* a throwing logger is not a second failure worth reporting */ }
   const home = ctx.get('dshHomePath')
   if (typeof home !== 'function') return entry

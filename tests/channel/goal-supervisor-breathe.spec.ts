@@ -198,7 +198,7 @@ describe('goal-supervisor breathe (G3)', () => {
     assert.notEqual(a, breatheSessionId('run-1', 'session-other'))
     assert.match(a, /^session-breathe-[a-f0-9]{24}$/)
     const pointer = breathePointerText({
-      runId: 'run-1', runDir: '/home/.dsh/dsh-context-redline/runs/run-1',
+      runId: 'run-1', runDir: '/home/.dsh/dsh-oath/runs/run-1',
       done: 2, total: 5, currentTaskId: 'T3', currentTitle: '收尾',
     })
     assert.match(pointer, /任务：T3 \| 收尾/)

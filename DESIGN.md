@@ -1,5 +1,5 @@
 ---
-name: Context Redline — Dialogs
+name: Oath — Dialogs
 description: The three dialog surfaces of Context Redline — the L2 run-creation dialog, the L0 migration confirmation and the run status card — designed as ledger pages you sign.
 colors:
   # Chrome — observed from the DSH light theme. The host alias (var(--dsw-alias-*))
@@ -175,7 +175,7 @@ components:
     padding: "11px 12px"
 ---
 
-# Design System: Context Redline — Dialogs
+# Design System: Oath — Dialogs
 
 Scope: the three dialog surfaces only — **L2 run-creation dialog** (task table, probes, tier, run options, pre-flight), **L0 migration confirmation** (clauses, task, anchor mode, model, exact final bytes), **run status card** (progress, judge, block reason, merge confirmation), plus the two small dialogs they open (baseline gate, merge confirm). The context-browsing panel is out of scope and keeps its own dense, flat language.
 

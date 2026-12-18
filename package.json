@@ -1,16 +1,16 @@
 {
-  "name": "dsh-context-redline",
+  "name": "dsh-oath",
   "version": "0.10.1",
-  "description": "上下文批改 (Context Redline) — review, edit, or delete the context a model will receive; open a zero-history ordinary session with the confirmed content; and return its bound result verbatim to the source session. Independent fork of dsh-context (Apache-2.0 portions; provenance in UPSTREAM.md).",
+  "description": "Oath 守约 — keep long-running agents true to the goal: frozen objectives, deterministic acceptance, scope guardrails, and zero-history session relay. Independent fork of dsh-context (Apache-2.0 portions; provenance in UPSTREAM.md).",
   "icon": "icon.svg",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/idoall/dsh-context-redline.git"
+    "url": "git+https://github.com/idoall/dsh-oath.git"
   },
   "bugs": {
-    "url": "https://github.com/idoall/dsh-context-redline/issues"
+    "url": "https://github.com/idoall/dsh-oath/issues"
   },
-  "homepage": "https://github.com/idoall/dsh-context-redline#readme",
+  "homepage": "https://github.com/idoall/dsh-oath#readme",
   "publishConfig": {
     "access": "public"
   },
@@ -22,7 +22,7 @@
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "bin": {
-    "dsh-context-redline": "lib/cli/doctor.js"
+    "dsh-oath": "lib/cli/doctor.js"
   },
   "exports": {
     ".": {
@@ -87,10 +87,10 @@
     "dsh",
     "cordis",
     "plugin",
-    "context",
-    "redline",
-    "edit",
-    "ui"
+    "oath",
+    "goal-supervisor",
+    "session-relay",
+    "acceptance"
   ],
   "license": "MIT AND Apache-2.0",
   "dependencies": {

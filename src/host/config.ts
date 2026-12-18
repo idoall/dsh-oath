@@ -1,5 +1,5 @@
 /**
- * dsh-context-redline entry configuration — the `config:` block of the `dsh-context-redline`
+ * dsh-oath entry configuration — the `config:` block of the `dsh-oath`
  * loader row in cordis.yml, plus the per-user display preferences.
  *
  * The schema is schemastery so both consumers it must serve accept it: cordis
@@ -7,7 +7,7 @@
  * `apply` runs (defaults per field, unknown keys merged through), and the
  * harness's Config-form generation (dsh 0.1.7+) derives the Plugins page's
  * live form from this same schema — there the namespace is the entry id
- * (`dsh-context-redline`) and only the `.volatile()` preference fields are served and
+ * (`dsh-oath`) and only the `.volatile()` preference fields are served and
  * editable. Bounds edits remount the entry (the folds read them at apply);
  * preference edits commit volatile-only and never remount. On the older lines
  * the preferences are inert here — their surface is the registered settings

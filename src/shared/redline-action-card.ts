@@ -38,7 +38,7 @@ import { strictModeDecisionOf, type StrictModeDecision } from './redline-strict-
 import { permissionPresetOf, type DangerFullAccess } from './redline-permission'
 
 /** The `action` value the model must write, and the kind the client registers. */
-export const SUPERVISED_HANDOFF_ACTION = 'dsh-context-redline:supervised-handoff'
+export const SUPERVISED_HANDOFF_ACTION = 'dsh-oath:supervised-handoff'
 
 /**
  * The recorded phases of one card. `dismissed` is DSH's own phase and is

@@ -10,7 +10,7 @@
  *   · lib 在 → 跑 lib（默认、最稳）；
  *   · lib 不在 → 明确说「先 pnpm run build」，不偷偷跑源码。
  *
- * 安装到别人家之后没有这个脚本：那时用 `dsh-context-redline doctor`（bin 指向
+ * 安装到别人家之后没有这个脚本：那时用 `dsh-oath doctor`（bin 指向
  * 同一份 lib 产物）。
  */
 import { spawnSync } from 'node:child_process'

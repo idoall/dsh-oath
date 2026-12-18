@@ -1,8 +1,8 @@
 /**
- * dsh-context-redline — Host half (installed package entry).
+ * dsh-oath — Host half (installed package entry).
  *
  * A plain Cordis plugin module (ESM) loaded by the harness as the
- * `dsh-context-redline` loader row. Since v0.9 the Host half is built on *projection
+ * `dsh-oath` loader row. Since v0.9 the Host half is built on *projection
  * units* (`timeline.ts`): registered on `ctx.sessionProjections`, they fold a
  * session's durable event log into the per-request context-composition
  * timeline and let the harness stream the finished values to the browser
@@ -45,7 +45,7 @@ import { detectHarnessVersion } from './version'
 import { versionNoticeOf } from './version-notice'
 import { meetsBaseline } from '../shared/version'
 
-export const name = 'dsh-context-redline'
+export const name = 'dsh-oath'
 
 export const inject = ['sessionProjections']
 

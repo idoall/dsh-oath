@@ -1,5 +1,5 @@
 /**
- * The 上下文批改 RPC surface shared by BOTH halves — the single source of truth
+ * The Oath 守约 RPC surface shared by BOTH halves — the single source of truth
  * for the route path, request/response envelope, and operation vocabulary.
  * This is the only place allowed to spell the path: duplicating it risks a
  * silent Client/Host drift into 404s.
@@ -11,7 +11,7 @@
  */
 
 /** Our authenticated `/api` prefix. Everything below hangs off it. */
-export const REDLINE_API_PREFIX = '/api/dsh-context-redline'
+export const REDLINE_API_PREFIX = '/api/dsh-oath'
 
 /**
  * The edit-surface channel: ONE endpoint with an `op` discriminator

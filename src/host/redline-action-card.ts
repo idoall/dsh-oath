@@ -71,7 +71,7 @@ import { guardPreflightWithExam } from './preflight-exam'
 import { examGateOf, examReportOf, type ExamReport } from '../shared/redline-exam'
 
 /** The card's own effect label; one constant so a test can find the registration. */
-export const CARD_EFFECT_LABEL = 'dsh-context-redline: supervised handoff card'
+export const CARD_EFFECT_LABEL = 'dsh-oath: supervised handoff card'
 
 /** The live agent a card's action runs under (`agent.id` is the Session id). */
 export interface HandoffCardAgent {

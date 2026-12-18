@@ -48,7 +48,7 @@ describe('supervised handoff details schema', () => {
     assert.equal(parsed.success && parsed.data.probes.length, 1)
     assert.equal(parsed.success && parsed.data.tasks[1]?.dependsOn?.[0], 'T1')
     // The action string is the wire contract the client registers and the model writes.
-    assert.equal(SUPERVISED_HANDOFF_ACTION, 'dsh-context-redline:supervised-handoff')
+    assert.equal(SUPERVISED_HANDOFF_ACTION, 'dsh-oath:supervised-handoff')
   })
 
   test('S1 每个必填字段缺失都被拒绝', () => {

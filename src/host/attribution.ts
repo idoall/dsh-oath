@@ -35,7 +35,7 @@
  *   then the pinned map (the boot-time guess for tools registered before the
  *   hook), and finally tags tools that were ALREADY registered when the hook
  *   installed (the boot snapshot — third-party bundles, e.g. local links like
- *   dsh-file-claim, that applied before dsh-context-redline) with the
+ *   dsh-file-claim, that applied before dsh-oath) with the
  *   `UNKNOWN_TOOL_SOURCE` sentinel: their registering plugin is unknowable,
  *   and a bare gap would read as "no plugin" instead of "unknown plugin".
  *
@@ -112,7 +112,7 @@ const FRAME_POSITION = /:\d+:\d+$/
  * 插件重载后才能认出"上一层也是我装的"而只剥自己那层；模块级 Symbol 每次重载都是新的，
  * 会让 wrapper 越叠越多。
  */
-const REDLINE_REGISTER_ORIGINAL: unique symbol = Symbol.for('dsh-context-redline/tools.register.original') as never
+const REDLINE_REGISTER_ORIGINAL: unique symbol = Symbol.for('dsh-oath/tools.register.original') as never
 
 /** Symbol cordis registers (`Symbol.for`) on its traced proxies: reading it yields
  * the wrapped target — the stable underlying service instance. */
@@ -188,7 +188,7 @@ interface ToolServiceLike {
  * Install the runtime-attribution hook on a cordis app context. The hook
  * rides the calling fiber's lifetime (`ctx.on`, and an effect that restores
  * every patched `register`), so it is disposed with the plugin.
- * @param ctx - the context the dsh-context-redline plugin runs in; its fiber name is
+ * @param ctx - the context the dsh-oath plugin runs in; its fiber name is
  * excluded from attributions.
  */
 export function createToolAttribution(ctx: Context): ToolAttribution {

@@ -5,7 +5,7 @@ import { isGuardTier, type GuardTier } from './redline-guard-tier'
 export const CARRIER_LEDGER_SCHEMA_VERSION = 1
 
 /** Runtime-context identity used when the anchor is delivered as a per-request rule. */
-export const RUNTIME_ANCHOR_NAME = 'dsh-context-redline:anchor'
+export const RUNTIME_ANCHOR_NAME = 'dsh-oath:anchor'
 /** Place the rule after every standard runtime context (joined ascending). */
 export const RUNTIME_ANCHOR_ORDER = 10000
 
@@ -407,7 +407,7 @@ export function classifyCarrierResult(reason: CarrierTurnEndReason, evidence: Ca
   if (reason === 'completed') {
     if (evidence.enteredTurn !== evidence.turn) return { kind: 'attribution-unknown', reason: 'message-not-entered' }
     if (evidence.sourceAssistantMessageId === undefined || evidence.visibleText === undefined || evidence.visibleText === '') {
-      return { kind: 'completed-no-visible-output', completedTurn: evidence.turn, promptMessageId: evidence.promptMessageId, payload: '[上下文批改] 任务已完成，但没有可回传的可见正文。' }
+      return { kind: 'completed-no-visible-output', completedTurn: evidence.turn, promptMessageId: evidence.promptMessageId, payload: '[Oath 守约] 任务已完成，但没有可回传的可见正文。' }
     }
     return {
       kind: 'success', completedTurn: evidence.turn, promptMessageId: evidence.promptMessageId,
@@ -426,7 +426,7 @@ export function classifyCarrierResult(reason: CarrierTurnEndReason, evidence: Ca
 function fixedFailurePayload(result: Exclude<CarrierResult, { kind: 'success' | 'completed-no-visible-output' | 'attribution-unknown' }>): string {
   const code = result.failureCode ?? `carrier/${result.kind}`
   const message = result.failureMessage ?? result.kind
-  return `[上下文批改] 承载任务未成功完成（${code}）：${message}`
+  return `[Oath 守约] 承载任务未成功完成（${code}）：${message}`
 }
 
 export function bindCarrierResult(op: CarrierOperation, result: CarrierResult): CarrierOperation {

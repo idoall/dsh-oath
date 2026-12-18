@@ -63,7 +63,7 @@
 ## 生产发车路径怎么带报告
 
 当前客户端入口只有 **Action Card**：`src/client/index.ts` 只向 `actionCards` 注册
-`dsh-context-redline:supervised-handoff` 卡片 body，并挂载 `SupervisorDock`；旧面板的
+`dsh-oath:supervised-handoff` 卡片 body，并挂载 `SupervisorDock`；旧面板的
 「新建带规则对话」/「迁移 L2」两个对话框已随 2026-12-18 旧面板下线删除，不再是发车路径。
 幸存的发车路径如下：
 
@@ -106,7 +106,7 @@ Action Card 的点击与排期都带 `proposal.cardId`，所以卡片身份是�
 
 发车成功后，体检报告写进**运行目录**（`guard.prepare` 返回的 `root`：
 
-- 插件数据布局：`<DSH home>/dsh-context-redline/runs/<runId>/`
+- 插件数据布局：`<DSH home>/dsh-oath/runs/<runId>/`
 - 历史布局：`docs/guard/<runId>/` 或 `.guard/runs/<runId>/`（取决于组合）
 
 两个文件：

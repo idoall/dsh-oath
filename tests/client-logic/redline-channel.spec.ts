@@ -61,7 +61,7 @@ describe('A12 · the client POSTs our one namespaced route', () => {
   })
 
   test('the route constant is the host-registered one (one source for both halves)', () => {
-    assert.equal(REDLINE_CHANNEL_ROUTE, '/api/dsh-context-redline/redline')
+    assert.equal(REDLINE_CHANNEL_ROUTE, '/api/dsh-oath/redline')
   })
 })
 

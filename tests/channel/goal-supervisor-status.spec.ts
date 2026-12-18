@@ -151,7 +151,7 @@ describe('goal-supervisor status current task', () => {
     roots.push(home)
     const cwd = await mkdtemp(join(tmpdir(), 'guard-index-ws-'))
     roots.push(cwd)
-    const runsRoot = join(home, 'dsh-context-redline', 'runs')
+    const runsRoot = join(home, 'dsh-oath', 'runs')
     const write = async (runId: string, sessionId: string, updatedAt: number): Promise<void> => {
       const dir = join(runsRoot, runId)
       await mkdir(dir, { recursive: true })

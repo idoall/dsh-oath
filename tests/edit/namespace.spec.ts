@@ -30,7 +30,7 @@ const UPSTREAM_PREFIX = /^\/api\/dsh-context\/(?!redline)/
 
 describe('route namespace', () => {
   test('the prefix is ours alone', () => {
-    assert.equal(REDLINE_API_PREFIX, '/api/dsh-context-redline')
+    assert.equal(REDLINE_API_PREFIX, '/api/dsh-oath')
     assert.ok(!UPSTREAM_PREFIX.test(REDLINE_API_PREFIX), 'our own prefix must not read as upstream\'s')
   })
 
@@ -51,10 +51,10 @@ describe('route namespace', () => {
   })
 
   test('the four documented paths are spelled exactly once, here', () => {
-    assert.equal(REDLINE_CHANNEL_ROUTE, '/api/dsh-context-redline/redline')
-    assert.equal(REDLINE_DETAIL_ROUTE, '/api/dsh-context-redline/detail')
-    assert.equal(REDLINE_BALANCE_ROUTE, '/api/dsh-context-redline/balance')
-    assert.equal(REDLINE_BACKFILL_ROUTE, '/api/dsh-context-redline/backfill')
+    assert.equal(REDLINE_CHANNEL_ROUTE, '/api/dsh-oath/redline')
+    assert.equal(REDLINE_DETAIL_ROUTE, '/api/dsh-oath/detail')
+    assert.equal(REDLINE_BALANCE_ROUTE, '/api/dsh-oath/balance')
+    assert.equal(REDLINE_BACKFILL_ROUTE, '/api/dsh-oath/backfill')
   })
 })
 
@@ -111,7 +111,7 @@ describe('error-code table', () => {
 
 describe('data directory namespace', () => {
   test('our data directory is ours, not the upstream package name', () => {
-    assert.equal(REDLINE_DATA_DIR_NAME, 'dsh-context-redline')
+    assert.equal(REDLINE_DATA_DIR_NAME, 'dsh-oath')
     assert.ok(!UPSTREAM_PREFIX.test(`/${REDLINE_DATA_DIR_NAME}`))
   })
 })

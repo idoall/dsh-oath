@@ -139,7 +139,7 @@ export interface ContextActivity {
 }
 
 /**
- * The per-user display-preference vocabulary of the `dsh-context-redline` settings
+ * The per-user display-preference vocabulary of the `dsh-oath` settings
  * namespace — the ONE declaration both halves share: the Host registers the
  * namespace schema against it (host/settings.ts), the Client binds the scope
  * and edits fields by name (client/settings.ts). Type-only, so both bundles
@@ -305,7 +305,7 @@ export interface Snapshot {
  * the heavy collections (per-request records, context events, the served
  * surface window, and the removed-node archive) that the slim wire head no
  * longer carries through every delivery channel. The host serves it off the
- * live fold state at the `/dsh-context-redline` `detail` endpoint (host/detail.ts);
+ * live fold state at the `/dsh-oath` `detail` endpoint (host/detail.ts);
  * `rev` mirrors the head's `detailRev` at build time and acts as the
  * client's latest-wins cursor.
  */
@@ -670,7 +670,7 @@ export interface ContextEventRecord {
  * Sentinel `HeaderTool.plugin` value marking a tool whose provider could not
  * be attributed: it was already registered in the harness tool service when
  * this plugin's runtime attribution hook installed (boot-time third-party
- * tools — e.g. local-link plugins that apply before dsh-context-redline). The client
+ * tools — e.g. local-link plugins that apply before dsh-oath). The client
  * renders a localized "unknown plugin" tag with an explanatory tooltip. No
  * real plugin name can collide (it is not a valid package identifier).
  */
@@ -746,7 +746,7 @@ export interface PlatformBalanceEntry {
 
 /**
  * The DeepSeek open-platform balance, served by the plugin's
- * `/api/dsh-context-redline/balance` fetch route (host/balance.ts). `null` on the
+ * `/api/dsh-oath/balance` fetch route (host/balance.ts). `null` on the
  * wire — and nothing rendered client-side — whenever the platform is not
  * configured or the read fails: the capsule only ever shows a live figure.
  */

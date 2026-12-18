@@ -25,11 +25,11 @@ The npm package did not ship source, so the baseline was copied from the tagged 
 
 All global identities were separated from `dsh-context` so both plugins can coexist:
 
-- package and bundle ID: `dsh-context-redline`;
-- HTTP route prefix: `/api/dsh-context-redline/*`;
+- package and bundle ID: `dsh-oath`;
+- HTTP route prefix: `/api/dsh-oath/*`;
 - projection keys: `redline*`;
 - conversation view ID: `redline`;
-- locale/message/storage/localStorage namespaces: `dsh-context-redline`;
+- locale/message/storage/localStorage namespaces: `dsh-oath`;
 - CSS/data prefixes: `redline-*` / `data-redline-*`.
 
 ### Product behavior

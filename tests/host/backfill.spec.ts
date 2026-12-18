@@ -58,7 +58,7 @@ function captureLogs(ctx: Context): LogLine[] {
   // Lift every source's threshold to debug: the default exporter drops
   // warn/debug records before they reach the sink.
   ctx.logger.exporter({
-    levels: { root: 3, 'dsh-context-redline': 3 },
+    levels: { root: 3, 'dsh-oath': 3 },
     export(message) {
       lines.push({ level: message.type, text: message.args.map(a => String(a)).join(' ') })
     },

@@ -1,5 +1,5 @@
 /**
- * Where 上下文批改 keeps its OWN files. Nothing here is model-visible: the
+ * Where Oath 守约 keeps its OWN files. Nothing here is model-visible: the
  * whole point of the product is that an edit stays local until the human opens
  * a child session with it (`docs/11` D15, `AGENTS.md` §1).
  *
@@ -17,4 +17,4 @@
  * plugins writing one directory would silently overwrite each other's drafts
  * (the collision upstream cannot have — it never writes anything).
  */
-export const REDLINE_DATA_DIR_NAME = 'dsh-context-redline'
+export const REDLINE_DATA_DIR_NAME = 'dsh-oath'

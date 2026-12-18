@@ -168,7 +168,7 @@ export interface RollbackBackupInput {
 /**
  * Preserve the dirty work a rollback is about to reset or delete.
  *
- * The file goes to `<home>/dsh-context-redline/rollback-backups/<runId>/` — the
+ * The file goes to `<home>/dsh-oath/rollback-backups/<runId>/` — the
  * user's checkout gains nothing, not even a `.patch`. A null result means no
  * backup exists, and the caller must then refuse to delete the uncovered paths.
  */

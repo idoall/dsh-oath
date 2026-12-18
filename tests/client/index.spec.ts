@@ -25,7 +25,7 @@ function applyTo(ctx: TestClientCtx): void {
 
 describe('client entry: constants', () => {
   test('name and inject declare the plugin identity and hard dependencies', () => {
-    assert.equal(name, 'dsh-context-redline')
+    assert.equal(name, 'dsh-oath')
     assert.deepEqual(inject, ['slots', 'locale'])
   })
 })
@@ -34,20 +34,20 @@ describe('client entry: dictionaries', () => {
   test('apply registers the real zh/en dicts; dispose removes them', () => {
     const ctx = new TestClientCtx()
     applyTo(ctx)
-    const dicts = ctx.locale.namespaces.get('dsh-context-redline')
+    const dicts = ctx.locale.namespaces.get('dsh-oath')
     assert.ok(dicts)
     assert.equal(dicts.zh, DICT_ZH)
     assert.equal(dicts.en, DICT_EN)
     // The bound translate resolves through the active-locale → en chain.
-    assert.equal(ctx.locale.bind('dsh-context-redline')('supervisor.title'), 'Supervisor run')
+    assert.equal(ctx.locale.bind('dsh-oath')('supervisor.title'), 'Supervisor run')
     ctx.dispose()
-    assert.equal(ctx.locale.namespaces.has('dsh-context-redline'), false)
+    assert.equal(ctx.locale.namespaces.has('dsh-oath'), false)
   })
 
   test('the zh active locale binds the zh dictionary arm', () => {
     const ctx = new TestClientCtx({ locale: 'zh' })
     applyTo(ctx)
-    assert.equal(ctx.locale.bind('dsh-context-redline')('supervisor.title'), '督导运行')
+    assert.equal(ctx.locale.bind('dsh-oath')('supervisor.title'), '督导运行')
     ctx.dispose()
   })
 })
@@ -62,7 +62,7 @@ describe('client entry: conversation.input.dock slot', () => {
     assert.equal(registration.name, 'conversation.input.dock')
     assert.equal(registration.id, 'redline-supervisor')
     assert.equal(registration.order, 20)
-    assert.equal(registration.locale, 'dsh-context-redline')
+    assert.equal(registration.locale, 'dsh-oath')
     const el = component({ sessionId: 'sess-1' }) as { type?: unknown }
     assert.equal(typeof el.type, 'function')
     ctx.dispose()
@@ -121,7 +121,7 @@ describe('client entry: actionCards registration (optional service)', () => {
     applyTo(ctx)
     assert.equal(registered.length, 1)
     assert.equal(registered[0].action, SUPERVISED_HANDOFF_ACTION)
-    assert.equal(registered[0].locale, 'dsh-context-redline')
+    assert.equal(registered[0].locale, 'dsh-oath')
     assert.equal(typeof registered[0].Body, 'function')
     ctx.dispose()
     assert.equal(disposed, 1)

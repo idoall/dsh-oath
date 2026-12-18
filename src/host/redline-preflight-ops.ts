@@ -1157,7 +1157,7 @@ export function preflightAcceptanceRule(request: PreflightRequest): PreflightChe
 /**
  * `permission.ledger` 那一行：「这个会话真的写得动它自己的台账吗？」
  *
- * 新运行的台账放在插件数据里（`<home>/dsh-context-redline/runs/<id>`），也就是
+ * 新运行的台账放在插件数据里（`<home>/dsh-oath/runs/<id>`），也就是
  * 代码工作区**之外**。按默认策略的会话写不进去：第一次写 `tasks/<id>/notes.md`
  * 或 `requests/*.json` 就要向宿主申请审批，无人值守的运行会停在那个提示上。
  * 所以没勾 `danger-full-access` 时，绝不能读成预检通过。

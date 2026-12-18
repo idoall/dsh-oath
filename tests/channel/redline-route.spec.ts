@@ -75,7 +75,7 @@ async function post(
 
 describe('host route namespace', () => {
   test('module shape stays the installed identity', () => {
-    assert.equal(name, 'dsh-context-redline')
+    assert.equal(name, 'dsh-oath')
     assert.deepEqual(inject, ['sessionProjections'])
   })
 
@@ -85,7 +85,7 @@ describe('host route namespace', () => {
     assert.deepEqual([...paths].sort(), [...REDLINE_ROUTES].sort(), 'the four namespaced routes are registered')
     for (const path of paths) {
       assert.ok(!UPSTREAM_PREFIX.test(path), `${path} must not collide with upstream's routes`)
-      assert.ok(path.startsWith('/api/dsh-context-redline/'), `${path} is under our prefix`)
+      assert.ok(path.startsWith('/api/dsh-oath/'), `${path} is under our prefix`)
     }
   })
 

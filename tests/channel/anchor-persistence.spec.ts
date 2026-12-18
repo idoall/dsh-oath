@@ -213,7 +213,7 @@ async function storeHarness(): Promise<StoreHarness> {
       return name === 'dshHomePath' ? (...segments: string[]) => join(home, ...segments) : undefined
     },
   }
-  return { home, dir: join(home, 'dsh-context-redline', 'anchors'), store: createRedlineAnchorStore(ctx) }
+  return { home, dir: join(home, 'dsh-oath', 'anchors'), store: createRedlineAnchorStore(ctx) }
 }
 
 function anchorInput(patch: Partial<AnchorRecordInput> = {}): AnchorRecordInput {
@@ -283,7 +283,7 @@ describe('L1 anchor store', () => {
     assert.equal(written.persisted, true)
     assert.deepEqual(written.anchor, record)
     assert.equal(store.directory, dir)
-    assert.deepEqual(await readdir(home), ['dsh-context-redline'])
+    assert.deepEqual(await readdir(home), ['dsh-oath'])
     assert.deepEqual(await readdir(dir), ['session-1.json'])
     assert.deepEqual(await store.read('session-1'), record)
     const raw = JSON.parse(await readFile(anchorFile(dir, 'session-1'), 'utf8')) as Record<string, unknown>

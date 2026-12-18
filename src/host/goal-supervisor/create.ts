@@ -774,7 +774,7 @@ async function prepareGuardRunLocked(cwd: string, input: PrepareRunInput): Promi
     ? null
     : input.dshHome.trim()
   // The harness home is the PARENT of our data directory. A caller that handed us
-  // `…/dsh-context-redline` itself would silently create a nested copy, so the
+  // `…/dsh-oath` itself would silently create a nested copy, so the
   // only accepted spelling is asserted here, against the single name constant
   // (`docs/02` §6, namespace-contract face 7).
   if (requestedHome !== null && basename(requestedHome) === REDLINE_DATA_DIR_NAME) {

@@ -612,7 +612,7 @@ async function anchorHarness(): Promise<AnchorHarness> {
       return name === 'dshHomePath' ? (...segments: string[]) => join(home, ...segments) : undefined
     },
   }
-  return { dir: join(home, 'dsh-context-redline', 'anchors'), store: createRedlineAnchorStore(ctx) }
+  return { dir: join(home, 'dsh-oath', 'anchors'), store: createRedlineAnchorStore(ctx) }
 }
 
 function anchorInput(patch: Partial<AnchorRecordInput> = {}): AnchorRecordInput {

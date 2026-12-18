@@ -967,7 +967,7 @@ describe('运行时规则模式（0.3.0）', () => {
       anchorMode: 'runtime', confirmationToken: preview.draftRevision,
     }))
     assert.deepEqual(ops.runtimeContexts, [{
-      name: 'dsh-context-redline:anchor',
+      name: 'dsh-oath:anchor',
       order: 10000,
       text: ANCHOR,
       interpolate: false,
@@ -1069,7 +1069,7 @@ describe('锚定会话（0.4.0）', () => {
     assert.equal(ops.followups.length, 1)
     assert.equal(textOfMessage(ops.followups[0]), ANCHOR.task)
     assert.deepEqual(ops.runtimeContexts, [{
-      name: 'dsh-context-redline:anchor',
+      name: 'dsh-oath:anchor',
       order: 10000,
       text: SNAPSHOT,
       interpolate: false,

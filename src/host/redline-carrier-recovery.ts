@@ -86,7 +86,7 @@ export function watchCarrierRecovery(ctx: Context): void {
     void (async () => {
       for (const opId of await store.listOperationIds()) {
         try { await recoverCarrierOperation(child, store, opId) } catch (error) {
-          child.logger.warn('dsh-context-redline: carrier recovery held (' + (error instanceof Error ? error.message : String(error)) + ')')
+          child.logger.warn('dsh-oath: carrier recovery held (' + (error instanceof Error ? error.message : String(error)) + ')')
         }
       }
     })()

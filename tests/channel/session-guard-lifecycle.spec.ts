@@ -380,7 +380,7 @@ describe('L1 goal-only tool guard (U15 / docs/21 §4.1)', () => {
 })
 
 describe('L1 card persistence on anchor.start (U15)', () => {
-  test('writes <dshHome>/dsh-context-redline/anchors/<sessionId>.json with the composed hash', async () => {
+  test('writes <dshHome>/dsh-oath/anchors/<sessionId>.json with the composed hash', async () => {
     const ops = await boot()
     const preview = value(await ops.call({ op: 'anchor.plan', sessionId: ops.sessionId, ...ANCHOR }))
     const started = value(await ops.call({

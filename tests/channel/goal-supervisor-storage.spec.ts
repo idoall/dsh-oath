@@ -127,7 +127,7 @@ describe('goal-supervisor storage modes', () => {
     const home = await temp('guard-home-')
     const before = await changedPaths(cwd, '')
     const prepared = await prepareGuardRun(cwd, { ...card, dshHome: home } as never)
-    const expectedRoot = join(home, 'dsh-context-redline', 'runs', prepared.runId)
+    const expectedRoot = join(home, 'dsh-oath', 'runs', prepared.runId)
     assert.equal((prepared as { storageMode?: string }).storageMode, 'plugin-data')
     assert.equal(prepared.root, expectedRoot)
     assert.equal(existsSync(join(expectedRoot, 'run.json')), true)
@@ -161,7 +161,7 @@ describe('goal-supervisor storage modes', () => {
       runId: prepared.runId,
       cwd,
     })
-    const runRoot = join(home, 'dsh-context-redline', 'runs', prepared.runId)
+    const runRoot = join(home, 'dsh-oath', 'runs', prepared.runId)
     const deny = (path: string): string | undefined => holder.guard?.({ name: 'write', arguments: { file_path: path } })
     assert.equal(deny(join(runRoot, 'tasks', 'T1', 'notes.md')), undefined)
     assert.equal(deny(join(runRoot, 'review', 'round-1.md')), undefined)
@@ -271,7 +271,7 @@ describe('goal-supervisor rollback backups', () => {
     await writeFile(join(cwd, 'a.ts'), 'half-finished')
     const outcome = await rollbackRun({ cwd, runId: prepared.runId, sessionId: 's1', home } as never)
     assert.equal(outcome.ok, true, outcome.ok ? '' : outcome.reason)
-    const backups = await treeFiles(join(home, 'dsh-context-redline', 'rollback-backups', prepared.runId))
+    const backups = await treeFiles(join(home, 'dsh-oath', 'rollback-backups', prepared.runId))
     assert.equal(backups.length, 1, 'the discarded work is preserved under the plugin data home')
     assert.match(backups[0] ?? '', /\.patch$/)
     assert.deepEqual(await patchesUnder(cwd), [], 'the user repository gets no .patch')
@@ -321,7 +321,7 @@ describe('goal-supervisor concurrent creation', () => {
       prepareGuardRun(cwd, { ...card, runId: 'dup-run', dshHome: home } as never),
     ])
     assert.equal(first.root, second.root)
-    const dirs = await readdir(join(home, 'dsh-context-redline', 'runs'))
+    const dirs = await readdir(join(home, 'dsh-oath', 'runs'))
     assert.deepEqual(dirs, ['dup-run'])
     assert.equal(existsSync(join(cwd, 'docs')), false)
   })
@@ -333,7 +333,7 @@ describe('goal-supervisor run location', () => {
     assert.equal(storageModeOf({ storageMode: 'plugin-data' }), 'plugin-data')
     assert.equal(runDirLabel('legacy-docs', '/ignored', 'r1'), 'docs/guard/r1')
     assert.equal(runDirLabel('workspace-ignored', '/ignored', 'r1'), '.guard/runs/r1')
-    assert.equal(runDirLabel('plugin-data', '/home/dsh-context-redline/runs/r1', 'r1'), '/home/dsh-context-redline/runs/r1')
+    assert.equal(runDirLabel('plugin-data', '/home/dsh-oath/runs/r1', 'r1'), '/home/dsh-oath/runs/r1')
     assert.equal(guardDirRelOf('plugin-data', 'r1'), '', 'nothing inside the checkout to exclude')
     assert.equal(runRootFor({ cwd: '/w', runId: 'r1', mode: 'workspace-ignored' }).root, join('/w', '.guard', 'runs', 'r1'))
     assert.throws(() => runRootFor({ cwd: '/w', runId: 'r1', mode: 'plugin-data' }), /harness home/)
@@ -343,7 +343,7 @@ describe('goal-supervisor run location', () => {
     const cwd = await repo()
     const home = await temp('guard-home-')
     assert.equal(await locateRunRoot({ cwd, runId: 'no-such-run', home }), null)
-    const broken = join(home, 'dsh-context-redline', 'runs', 'broken')
+    const broken = join(home, 'dsh-oath', 'runs', 'broken')
     await mkdir(broken, { recursive: true })
     await writeFile(join(broken, 'run.json'), '{ not json', 'utf8')
     assert.equal(await locateRunRoot({ cwd, runId: 'broken', home }), null, 'a corrupt run.json is skipped, not thrown')
@@ -360,7 +360,7 @@ describe('goal-supervisor run location', () => {
     const again = await prepareGuardRun(cwd, { ...card, runId: first.runId, dshHome: home } as never)
     assert.equal(again.root, first.root, 're-preparing reuses the ledger it already found')
     assert.equal(again.storageMode, 'legacy-docs')
-    assert.equal(existsSync(join(home, 'dsh-context-redline', 'runs')), false, 'no second ledger is forked')
+    assert.equal(existsSync(join(home, 'dsh-oath', 'runs')), false, 'no second ledger is forked')
   })
 
   // R2 P2-A · `ownedBy` 曾经逐字比较 `meta.workspace === workspace`：macOS 上
@@ -375,7 +375,7 @@ describe('goal-supervisor run location', () => {
     symlinkSync(cwd, alias, 'dir')
 
     const prepared = await prepareGuardRun(cwd, { ...card, runId: 'spelled-once', dshHome: home } as never)
-    assert.match(prepared.root, /dsh-context-redline/, 'the ledger really is plugin data')
+    assert.match(prepared.root, /dsh-oath/, 'the ledger really is plugin data')
 
     // The recorded spelling is `cwd`; the caller asks with the alias spelling.
     assert.notEqual(alias, cwd)
@@ -479,7 +479,7 @@ describe('goal-supervisor run location', () => {
       cwd, home, runId: 'r1', taskId: 'T1', paths: ['a.ts', 'brandnew.ts'], now: 1234,
     })
     assert.ok(captured !== null)
-    assert.equal(captured.path, join(home, 'dsh-context-redline', 'rollback-backups', 'r1', 'T1-1234.patch'))
+    assert.equal(captured.path, join(home, 'dsh-oath', 'rollback-backups', 'r1', 'T1-1234.patch'))
     assert.equal(captured.coveredPaths.has('brandnew.ts'), true)
     assert.match(await readFile(captured.path, 'utf8'), /brandnew\.ts/)
     assert.deepEqual(await patchesUnder(cwd), [], 'the repository gains no .patch')

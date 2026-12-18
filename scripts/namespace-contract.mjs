@@ -26,9 +26,9 @@ import { loadSupport } from './version-ssot.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const support = await loadSupport(ROOT)
-const PKG_NAME = 'dsh-context-redline'
-const API_PREFIX = '/api/dsh-context-redline'
-const DATA_DIR = 'dsh-context-redline'
+const PKG_NAME = 'dsh-oath'
+const API_PREFIX = '/api/dsh-oath'
+const DATA_DIR = 'dsh-oath'
 const DSH_ENGINES = support.range
 const BASELINE = support.baseline
 
@@ -167,7 +167,7 @@ const sourceFiles = [...hostFiles, ...clientFiles, ...sharedFiles, ...redlineFil
 const localeFiles = walk('locale', /\.json$/)
 
 // ── Face 1: package name = client bundle registration id = loader row ───────
-check('1 身份', 'package.name 是 dsh-context-redline', () => {
+check('1 身份', 'package.name 是 dsh-oath', () => {
   assert(pkg.name === PKG_NAME, `package.json name = ${pkg.name}`)
   return pkg.name
 })
@@ -203,7 +203,7 @@ check('1 身份', '构建产物 lib/client.js 的注册 id 等于包名（有产
     new RegExp(`load\\(\\{\\s*id:\\s*"${PKG_NAME}"`).test(head),
     `lib/client.js 的 banner 不是 ${PKG_NAME}：${head.slice(0, 120)}`,
   )
-  return 'load({ id: "dsh-context-redline" })'
+  return 'load({ id: "dsh-oath" })'
 })
 
 // ── Face 2: HTTP routes ────────────────────────────────────────────────────

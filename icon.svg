@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><!-- Original artwork for dsh-context-redline (MIT). Not derived from the dsh-context icon: this is a redline-on-context-rows motif drawn for this fork. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><!-- Original artwork for dsh-oath (MIT). Not derived from the dsh-context icon: this is a redline-on-context-rows motif drawn for this fork. -->
   <path d="M109 168H109A13 13 0 0 1 122 181V843A13 13 0 0 1 109 856H109A13 13 0 0 1 96 843V181A13 13 0 0 1 109 168Z" fill="#7C5CD6"/>
   <path d="M206 168H898A30 30 0 0 1 928 198V230A30 30 0 0 1 898 260H206A30 30 0 0 1 176 230V198A30 30 0 0 1 206 168Z" fill="#5B6478"/>
   <path d="M206 300H746A30 30 0 0 1 776 330V362A30 30 0 0 1 746 392H206A30 30 0 0 1 176 362V330A30 30 0 0 1 206 300Z" fill="#4F63C8"/>

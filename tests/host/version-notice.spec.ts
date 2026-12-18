@@ -16,7 +16,7 @@ describe('versionNoticeOf', () => {
     assert.ok(text.includes(SUPPORTED_DSH_UPPER_BOUND), 'why: the upper bound')
     assert.ok(text.includes(SUPPORTED_DSH_RANGE), 'why: the supported range')
     assert.match(text, /跳过/, 'consequence: DSH may skip the plugin')
-    assert.match(text, /dsh-context-redline doctor/, 'next step')
+    assert.match(text, /dsh-oath doctor/, 'next step')
   })
 
   test('warns at the exclusive upper bound itself', () => {

@@ -44,7 +44,7 @@ describe('package meta localization', () => {
 
   test('package.json resolves and ships the locale dictionaries', async () => {
     // The exports entry is a PATTERN the Node resolver matches each
-    // dictionary's full specifier (`dsh-context-redline/locale/zh.json`) against.
+    // dictionary's full specifier (`dsh-oath/locale/zh.json`) against.
     assert.equal(manifest.exports['./locale/*.json'], './locale/*.json', 'the locale exports pattern')
     const names = (await readdir('locale')).filter(name => name.endsWith('.json'))
     for (const name of names) {

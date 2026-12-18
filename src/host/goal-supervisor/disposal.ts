@@ -21,7 +21,7 @@ export const DISPOSE_FRAME_MAX_CHARS = 200
  */
 const NOT_THE_TRIGGER: readonly RegExp[] = [
   // 构建产物：插件帧都在这个目录下。
-  /dsh-context-redline[\\/]lib[\\/]/i,
+  /dsh-oath[\\/]lib[\\/]/i,
   // 开发工作树 / 源码：按模块名认，不按仓库根目录认 —— 工作树的路径里还套着
   // `.agents/worktrees/<id>/src/...`，只匹配 `<repo>/src/` 会漏掉自己的帧。
   /goal-supervisor[\\/](?:attach|disposal|subagent-ledger)\.(?:ts|js)/i,

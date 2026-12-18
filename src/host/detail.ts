@@ -41,7 +41,7 @@ import type { FoldBounds } from './config'
 import { applyTimeline, buildTimelineDetail, createTimelineState, type TimelineState } from './fold'
 
 /** The plugin's detail route, under the authenticated `/api` fence. */
-export const DETAIL_ROUTE = '/api/dsh-context-redline/detail'
+export const DETAIL_ROUTE = '/api/dsh-oath/detail'
 
 /** The route's liveness, read by the timeline unit's view at every serve. */
 export interface DetailChannelGate {
@@ -115,10 +115,10 @@ export function watchDetailChannel(
           ? (body as { sessionId?: unknown }).sessionId
           : undefined
       } catch {
-        return failure('dsh-context-redline/bad-request', 'body is not JSON')
+        return failure('dsh-oath/bad-request', 'body is not JSON')
       }
       if (typeof sessionId !== 'string' || sessionId === '') {
-        return failure('dsh-context-redline/bad-request', 'missing sessionId')
+        return failure('dsh-oath/bad-request', 'missing sessionId')
       }
       try {
         const session = getSession(sessionId)
@@ -164,7 +164,7 @@ export function watchDetailChannel(
         methods: ['POST'],
         requestBody: 'buffered',
         fetch: handler,
-      }), 'dsh-context-redline: detail route')
+      }), 'dsh-oath: detail route')
     } catch {
       // A hostile or rejecting registry must not take the plugin down — the
       // gate stays closed and the wire value stays inline.

@@ -48,7 +48,7 @@ import {
 } from './redline-card-schedule-store'
 
 /** The effect label one test can find the registration by. */
-export const CARD_SCHEDULE_EFFECT_LABEL = 'dsh-context-redline: card schedule timer'
+export const CARD_SCHEDULE_EFFECT_LABEL = 'dsh-oath: card schedule timer'
 
 /**
  * `setTimeout` 的上限（大致 24.8 天）。排期最长 30 天，所以更远的记录先睡满
@@ -652,7 +652,7 @@ function recordDecision(
       data: decision.data,
     })
   } catch (error) {
-    ctx.logger.warn('dsh-context-redline: cannot record the scheduled card decision (' + (error instanceof Error ? error.message : String(error)) + ')')
+    ctx.logger.warn('dsh-oath: cannot record the scheduled card decision (' + (error instanceof Error ? error.message : String(error)) + ')')
   }
 }
 
@@ -714,7 +714,7 @@ async function settleFailed(
     // Swallowing this is what used to keep the record `pending` after a failed
     // activation: every arm then produced a 0ms timer and the tick looped. The
     // card still has to learn the truth, so the failure is logged — never lost.
-    ctx.logger.warn('dsh-context-redline: cannot mark the scheduled card failed ('
+    ctx.logger.warn('dsh-oath: cannot mark the scheduled card failed ('
       + (error instanceof Error ? error.message : String(error)) + ')')
   }
   recordDecision(ctx, agent, {
@@ -766,7 +766,7 @@ export async function fireCardSchedule(ctx: Context, record: CardScheduleRecord)
     try {
       claimed = await store.update(record.scheduleId, { state: 'firing' })
     } catch (error) {
-      ctx.logger.warn('dsh-context-redline: cannot claim the scheduled card (' + (error instanceof Error ? error.message : String(error)) + ')')
+      ctx.logger.warn('dsh-oath: cannot claim the scheduled card (' + (error instanceof Error ? error.message : String(error)) + ')')
       return
     }
   }
@@ -825,7 +825,7 @@ export async function fireCardSchedule(ctx: Context, record: CardScheduleRecord)
     // The session EXISTS. A failed state write must never turn into a second
     // creation: the record keeps `firing`, and R11's retry resumes the same
     // deterministic session instead of forking a new one.
-    ctx.logger.warn('dsh-context-redline: created the scheduled card but could not record it ('
+    ctx.logger.warn('dsh-oath: created the scheduled card but could not record it ('
       + (error instanceof Error ? error.message : String(error)) + ')')
   }
 }
@@ -871,7 +871,7 @@ export function createCardScheduler(ctx: Context, options: CardSchedulerOptions 
     try {
       return await openStore().list()
     } catch (error) {
-      ctx.logger.warn('dsh-context-redline: cannot read the card schedules (' + (error instanceof Error ? error.message : String(error)) + ')')
+      ctx.logger.warn('dsh-oath: cannot read the card schedules (' + (error instanceof Error ? error.message : String(error)) + ')')
       return null
     }
   }
@@ -919,7 +919,7 @@ export function createCardScheduler(ctx: Context, options: CardSchedulerOptions 
             // R11: a crash left the claim behind. Retry ONCE, with the same
             // operation id, so a session that already exists is resumed.
             await fireCardSchedule(ctx, record).catch((error: unknown) => {
-              ctx.logger.warn('dsh-context-redline: scheduled retry failed (' + (error instanceof Error ? error.message : String(error)) + ')')
+              ctx.logger.warn('dsh-oath: scheduled retry failed (' + (error instanceof Error ? error.message : String(error)) + ')')
             })
             continue
           }
@@ -942,7 +942,7 @@ export function createCardScheduler(ctx: Context, options: CardSchedulerOptions 
           if (record.state !== 'pending') continue
           if (Date.parse(record.scheduledAt) > now()) continue
           await fireCardSchedule(ctx, record).catch((error: unknown) => {
-            ctx.logger.warn('dsh-context-redline: scheduled launch failed (' + (error instanceof Error ? error.message : String(error)) + ')')
+            ctx.logger.warn('dsh-oath: scheduled launch failed (' + (error instanceof Error ? error.message : String(error)) + ')')
           })
         }
         await armNow()
@@ -981,7 +981,7 @@ export function watchCardSchedules(ctx: Context): void {
       c.effect(() => {
         const scheduler = createCardScheduler(c)
         void scheduler.start().catch((error: unknown) => {
-          c.logger.warn('dsh-context-redline: schedule startup scan failed (' + (error instanceof Error ? error.message : String(error)) + ')')
+          c.logger.warn('dsh-oath: schedule startup scan failed (' + (error instanceof Error ? error.message : String(error)) + ')')
         })
         return () => { scheduler.dispose() }
       }, CARD_SCHEDULE_EFFECT_LABEL)

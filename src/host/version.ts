@@ -76,7 +76,7 @@ const HOME_PROBE_PACKAGES = ['@deepseek-ai/dsh', ...LIBRARY_PROBE_PACKAGES] as c
  */
 function ownPackageRoot(): string {
   try {
-    return dirname(fileURLToPath(import.meta.resolve('dsh-context-redline/package.json')))
+    return dirname(fileURLToPath(import.meta.resolve('dsh-oath/package.json')))
   } catch {
     /* v8 ignore next -- a loader that cannot resolve one of its own package's
        published subpaths is out of the suite's reach; the fallback keeps one
@@ -146,7 +146,7 @@ function probeAnchor(resolve: Resolve, packageNames: readonly string[]): string 
 
 /**
  * Whether `candidate` lies inside `root`'s tree. A `..`-prefixed relative path
- * escapes it; a sibling such as `dsh-context-redline-extra` is reached through `..` too,
+ * escapes it; a sibling such as `dsh-oath-extra` is reached through `..` too,
  * so it never counts as a child. On Windows, a cross-drive `relative()` returns
  * the candidate's ABSOLUTE path (no `..` prefix) — a different drive is never
  * inside this tree, so the absolute answer is rejected the same way. A
@@ -250,7 +250,7 @@ export function detectHarnessVersion(
   // manifest on disk, so it counts as no answer and the home anchor answers.
   const running = probeRunningTree((specifier) => {
     const url = resolveUrl(specifier)
-    if (!url.startsWith('file:')) throw new Error(`dsh-context-redline: non-file module URL for ${specifier}`)
+    if (!url.startsWith('file:')) throw new Error(`dsh-oath: non-file module URL for ${specifier}`)
     return fileURLToPath(url)
   }, pluginRoot)
   if (running !== undefined) return running
@@ -259,7 +259,7 @@ export function detectHarnessVersion(
     // hostile service leaves the probe without an answer (the gate fails open).
     const homePath = ctx.get('dshHomePath') as unknown
     if (typeof homePath === 'function') {
-      const req = createRequire((homePath as (...segments: string[]) => string)('profiles', 'dsh-context-redline-version-probe.cjs'))
+      const req = createRequire((homePath as (...segments: string[]) => string)('profiles', 'dsh-oath-version-probe.cjs'))
       const home = probeAnchor(specifier => req.resolve(specifier), HOME_PROBE_PACKAGES)
       if (home !== undefined) return home
     }

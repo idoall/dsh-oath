@@ -5,7 +5,7 @@ import { apply } from '../../src/host/index'
 
 function activationContext(register: (definition: { key: string }) => Promise<unknown>): Context {
   return {
-    fiber: { name: 'dsh-context-redline' },
+    fiber: { name: 'dsh-oath' },
     sessionProjections: { register },
     get: () => undefined,
     inject: () => () => {},

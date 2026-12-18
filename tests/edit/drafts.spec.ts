@@ -60,7 +60,7 @@ const edit = (seq: number, text: string, extra: Partial<LocalEdit> = {}): LocalE
 
 describe('draft file identity', () => {
   test('the file lives in OUR data directory and is named per session', () => {
-    assert.equal(REDLINE_DATA_DIR_NAME, 'dsh-context-redline')
+    assert.equal(REDLINE_DATA_DIR_NAME, 'dsh-oath')
     const name = draftFileName('session-abc')
     assert.ok(name.startsWith('redline-drafts-session-abc-'), name)
     assert.ok(name.endsWith('.json'), name)

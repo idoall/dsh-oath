@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `dsh-context-redline doctor` —— 重启前的发车前体检，**随插件一起构建**
+ * `dsh-oath doctor` —— 重启前的发车前体检，**随插件一起构建**
  * （`lib/cli/doctor.js`，见 package.json 的 bin/files）。
  *
  * 为什么必须有这条命令：DSH 把整个插件包按需求区间拒绝加载时（启动日志
@@ -41,7 +41,7 @@ interface Options {
   help: boolean
 }
 
-/** `doctor` 这个子命令词本身可写可不写（bin 名叫 dsh-context-redline）。 */
+/** `doctor` 这个子命令词本身可写可不写（bin 名叫 dsh-oath）。 */
 function parseArgs(argv: readonly string[]): Options {
   let profile = 'web'
   let help = false
@@ -146,7 +146,7 @@ function collect(profile: string): DoctorFacts {
 }
 
 function printReport(report: DoctorReport): void {
-  console.log('dsh-context-redline doctor · 重启前发车前体检')
+  console.log('dsh-oath doctor · 重启前发车前体检')
   for (const line of report.facts) console.log(`  ${line}`)
   console.log('')
   console.log(report.conclusion)
@@ -162,7 +162,7 @@ function printReport(report: DoctorReport): void {
   console.log(`退出码 ${report.exitCode}（0=能发车，1=不能且给了解法，2=体检环境不完整）`)
 }
 
-const USAGE = 'usage: dsh-context-redline doctor [--profile <name>]'
+const USAGE = 'usage: dsh-oath doctor [--profile <name>]'
 
 function main(): void {
   const options = parseArgs(process.argv.slice(2))
@@ -186,6 +186,6 @@ try {
     console.error(`  ${error.message}`)
     process.exit(2)
   }
-  console.error(`dsh-context-redline doctor: 体检本身出错了：${error instanceof Error ? error.message : String(error)}`)
+  console.error(`dsh-oath doctor: 体检本身出错了：${error instanceof Error ? error.message : String(error)}`)
   process.exit(2)
 }

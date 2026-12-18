@@ -694,7 +694,7 @@ describe('context handoff skill (slim card)', () => {
     assert.equal(skill.name, HANDOFF_SKILL_NAME)
     assert.equal(
       skill.name,
-      'context-redline-handoff',
+      'oath-handoff',
       'the public skill name is a contract, not a renameable constant',
     )
     assert.equal(skill.source, 'runtime')

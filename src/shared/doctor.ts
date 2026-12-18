@@ -71,7 +71,7 @@ export function versionVerdictOf(version: string | undefined): VersionVerdict {
       support: 'unsupported',
       observed,
       summary: `不支持：本机 DSH ${observed} 高于支持上限 ${SUPPORTED_DSH_UPPER_BOUND}（本插件支持 ${SUPPORTED_DSH_RANGE}）。DSH 会拒绝加载整个插件，启动日志会写 skipping profile bundle，界面不会有任何提示。`,
-      remedy: '升级插件：dsh plugin --profile {profile} add dsh-context-redline@latest；装到最新仍然越界，就把 DSH 降回支持区间内。',
+      remedy: '升级插件：dsh plugin --profile {profile} add dsh-oath@latest；装到最新仍然越界，就把 DSH 降回支持区间内。',
     }
   }
   if (parseVersion(observed) === null) {
@@ -207,7 +207,7 @@ export interface DoctorReport {
 }
 
 const ABSENT_STEPS = Object.freeze([
-  '排查顺序：① 看启动日志有没有 `dsh: skipping profile bundle "dsh-context-redline"`（有就是版本/平台被拒，按上面的版本结论处理）；② 确认 profile 还选着它：`dsh plugin --profile {profile} list` 与 profile 目录里 `package.json` 的 `dsh.profile.bundles`；③ 重装：`dsh plugin --profile {profile} add dsh-context-redline`；④ 若日志写的是 `disabling profile plugin row` 则是单行被禁用，仍按版本结论处理。',
+  '排查顺序：① 看启动日志有没有 `dsh: skipping profile bundle "dsh-oath"`（有就是版本/平台被拒，按上面的版本结论处理）；② 确认 profile 还选着它：`dsh plugin --profile {profile} list` 与 profile 目录里 `package.json` 的 `dsh.profile.bundles`；③ 重装：`dsh plugin --profile {profile} add dsh-oath`；④ 若日志写的是 `disabling profile plugin row` 则是单行被禁用，仍按版本结论处理。',
 ])
 
 /** 这条命令为什么是唯一的提示面：被跳过时插件的界面代码根本不会加载。 */
@@ -248,7 +248,7 @@ export function doctorReportOf(facts: DoctorFacts): DoctorReport {
       load = 'disabled'
       loadNotes = [
         `组合配置里有本插件，但这一行写着 disabled: true —— 它被明确关掉了（profile「${facts.profile}」）。`,
-        `修法：删掉 profile 的 cordis.patch.yml 里 dsh-context-redline 那段中的 disabled: true，或执行 dsh plugin --profile ${facts.profile} add dsh-context-redline 重新启用。`,
+        `修法：删掉 profile 的 cordis.patch.yml 里 dsh-oath 那段中的 disabled: true，或执行 dsh plugin --profile ${facts.profile} add dsh-oath 重新启用。`,
       ]
     } else {
       load = 'present'
@@ -267,7 +267,7 @@ export function doctorReportOf(facts: DoctorFacts): DoctorReport {
   if (verdict.remedy !== undefined) remedy.push(withProfile(verdict.remedy))
   if (verdict.hint !== undefined) remedy.push(verdict.hint)
   if (load === 'absent') remedy.push(...ABSENT_STEPS.map(withProfile))
-  if (load === 'disabled') remedy.push(`删掉 profile「${facts.profile}」的 cordis.patch.yml 里 dsh-context-redline 那一行的 disabled: true，再重跑本命令。`)
+  if (load === 'disabled') remedy.push(`删掉 profile「${facts.profile}」的 cordis.patch.yml 里 dsh-oath 那一行的 disabled: true，再重跑本命令。`)
   if (load === 'unavailable' && 'error' in facts.dumpConfig) remedy.push(`先修好加载检查：${facts.dumpConfig.error}`)
 
   let exitCode: DoctorExitCode = 0

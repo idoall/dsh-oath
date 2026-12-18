@@ -43,7 +43,7 @@ function parseJson(text, label) {
 
 function validateManifest(pkg, label) {
   if (pkg === null || typeof pkg !== 'object') fail(`${label} is not an object`)
-  if (pkg.name !== 'dsh-context-redline') fail(`${label} has wrong name: ${String(pkg.name)}`)
+  if (pkg.name !== 'dsh-oath') fail(`${label} has wrong name: ${String(pkg.name)}`)
   if (typeof pkg.version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(pkg.version)) {
     fail(`${label} has invalid version: ${String(pkg.version)}`)
   }
@@ -71,11 +71,11 @@ function validateFiles(actual, sizes) {
 }
 
 function validateBuiltText(client, patch) {
-  if (!/window\.__ModuleLoader__\.load\(\{\s*id:\s*["']dsh-context-redline["']/.test(client)) {
-    fail('Client bundle does not register id dsh-context-redline')
+  if (!/window\.__ModuleLoader__\.load\(\{\s*id:\s*["']dsh-oath["']/.test(client)) {
+    fail('Client bundle does not register id dsh-oath')
   }
-  if (!/^\s*-\s+id:\s*dsh-context-redline$/m.test(patch) || !/^\s+name:\s*dsh-context-redline$/m.test(patch)) {
-    fail('cordis.patch.yml identity is not dsh-context-redline')
+  if (!/^\s*-\s+id:\s*dsh-oath$/m.test(patch) || !/^\s+name:\s*dsh-oath$/m.test(patch)) {
+    fail('cordis.patch.yml identity is not dsh-oath')
   }
 }
 

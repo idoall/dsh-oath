@@ -124,7 +124,7 @@ describe('watchDetailChannel gating', () => {
     })
     const gate = watchDetailChannel(ctx, BOUNDS)
     assert.equal(gate.live, true)
-    assert.equal(captured.path, '/api/dsh-context-redline/detail')
+    assert.equal(captured.path, '/api/dsh-oath/detail')
     assert.equal(typeof captured.fetch, 'function')
     // Unload: the inject fiber's disposer closes the gate (the wire flips back to inline).
     for (const d of disposers) d()
@@ -173,12 +173,12 @@ describe('the detail route', () => {
     for (const body of [null, 42, {}, { sessionId: 42 }, { sessionId: '' }]) {
       const result = await call(captured, body) as { ok: boolean; error?: { code: string } }
       assert.equal(result.ok, false, `payload ${JSON.stringify(body)} rejected`)
-      assert.equal(result.error?.code, 'dsh-context-redline/bad-request')
+      assert.equal(result.error?.code, 'dsh-oath/bad-request')
     }
     // A non-JSON body degrades to the same typed rejection.
     const raw = await callRaw(captured, 'not json') as { ok: boolean; error?: { code: string } }
     assert.equal(raw.ok, false)
-    assert.equal(raw.error?.code, 'dsh-context-redline/bad-request')
+    assert.equal(raw.error?.code, 'dsh-oath/bad-request')
   })
 
   test('a session outside the live set resolves to the typed null', async () => {
