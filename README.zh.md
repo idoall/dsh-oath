@@ -32,13 +32,13 @@
 
 ## 当前状态（2026-12-18）
 
-**仓库状态。** Oath 是原先以 `dsh-context-redline` 发布的插件的新名称与新仓库。包、bundle、locale、动作与技能身份已改为 `dsh-oath`；部分内部 `redline` 标识保留以保持兼容。npm 上的 `dsh-oath` 仍是更早的 0.0.2 脚手架，本开发代码尚未发布。开发在 `dev` 进行，`main` 只接收正式发布的合并。
+**仓库状态。** Oath 是原先以 `dsh-context-redline` 发布的插件的新名称与新仓库。包、bundle、locale、动作与技能身份已改为 `dsh-oath`；部分内部 `redline` 标识保留以保持兼容。npm 上的 `dsh-oath` 当前版本是 `0.10.1`。开发在 `dev` 进行，`main` 只接收正式发布的合并。
 
 旧 Context 面板已**正式下线**：顶部 `conversation.view` tab、右侧栏 `sidebar.right.pane.tab`、回复跳转 `conversation.chat.assistant-actions`、`/redline` 斜杠命令与 `conversation.input.overlay` 浮层弹窗、旧弹窗确认框以及 5 项面板专用设置卡全部删除。客户端入口现在只注册双语词典、`makeViewKit`、`SupervisorDock` 与可选的 `actionCards` 交接卡片；原状态卡的督导能力已迁入 `SupervisorDock`。诊断模块已解耦保留，**没有临时诊断入口**；宿主兼容壳保留。门禁提供防回流守卫：`scripts/namespace-contract.mjs` 要求客户端所有 slot id 均为 `redline*` 且不注册 4 个退役 slot；`scripts/css-closure.mjs` 核心闭包检查不弱化、旧标记类白名单清零；`scripts/check-release-ready.mjs` 递归扫描 `src/client` 下全部 `.ts/.tsx` 的临时探针；`scripts/i18n-orphans.mjs` 要求零孤儿键；`scripts/check-docs.mjs` 校验当前文档与双语 README。详见 [docs/26](https://github.com/idoall/dsh-oath/blob/main/docs/26-action-card-first.md)。
 
 ## 安装
 
-当前源码尚未以 `dsh-oath@0.10.1` 发布：npm 上的包仍是更早的 0.0.2 脚手架。在首次 Oath 发布完成前，请使用下面的本地开发安装方式；发布后可用 `dsh plugin --profile web add dsh-oath@<version>` 安装。
+npm 上的正式包已可直接安装：`dsh plugin --profile web add dsh-oath@0.10.1`（或 `dsh plugin --profile web add dsh-oath` 安装最新版）。本地开发仍使用下面的流程。
 
 需要 DeepSeek Harness <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0-0`<!-- dsh-range:end -->（最低 <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->）以及 Node.js `24.22.3+`（26.x 系列为 `26.13.1+`）。
 
