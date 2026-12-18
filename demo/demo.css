@@ -1,0 +1,782 @@
+/* ============================================================================
+ * 上下文批改 · 交互原型样式
+ * 规则（docs/03 §6）：颜色一律走"主题令牌"，深浅两套自动跟随；不写死十六进制。
+ *
+ * 移动端适配（参照参考插件 dsh-context 的做法：**设计进去，不是断点堆出来**）：
+ *   · 主布局用 flex-wrap 流式列（`flex: 1 1 min(420px, 100%)`）→ 窄屏自动单列，**不需要 @media**
+ *   · 卡片内部用 **@container 容器查询**（卡片自身 `container-type: inline-size`）
+ *   · 横向滚动条统一 `overscroll-behavior-x: contain`（左右滑到头不再触发浏览器返回/前进）
+ *     ＋ demo.js 里的 containHorizontalOverscroll（WebKit 会忽略该属性，只能靠取消 wheel 兜住）
+ *   · `pointer: coarse`（真触屏）才放大到 44px 触控目标 —— 桌面窄窗口不算触屏
+ *   · 安全区：env(safe-area-inset-*) 让底部按钮不被 iPhone 手势条盖住
+ * ==========================================================================*/
+
+:root {
+  --dsw-alias-bg-layer-1: #ffffff;
+  --dsw-alias-bg-layer-2: #ffffff;
+  --dsw-alias-bg-layer-3: #f4f4f5;
+  --dsw-alias-label-primary: #18181b;
+  --dsw-alias-label-secondary: #52525b;
+  --dsw-alias-label-caption: #8b8b93;
+  --dsw-alias-border-l1: #e4e4e7;
+  --dsw-alias-border-l2: #d4d4d8;
+  /* 与真机 DSH 浅色主题对齐（2026-10-08 实测取值）：`bg-base`/`layer-1..3` 在真机上**全是 #fff**，
+     所以"有色的面"只能用 interactive-bg-hover-solid；输入框边框用 border-l4。 */
+  --dsw-alias-border-l4: rgba(0, 0, 0, .16);
+  --dsw-alias-interactive-bg-hover-solid: #f1f3f5;
+  --dsw-alias-interactive-bg-hover-accent: rgba(38, 49, 72, .14);
+  --dsw-alias-label-tertiary: #81858c;
+  --dsw-alias-interactive-bg-hover: rgba(0, 0, 0, .05);
+  --dsw-alias-brand: #4f46e5;
+  --ds-color-green: #16a34a;
+  --ds-color-teal: #0d9488;
+  --ds-color-purple: #7c3aed;
+  --ds-color-orange: #ea580c;
+  --ds-color-blue: #2563eb;
+  --ds-color-amber: #d97706;
+  --ds-color-red: #dc2626;
+  --ds-color-indigo: #4f46e5;
+  --ds-shadow: 0 8px 24px rgba(0, 0, 0, .10);
+  --ds-radius: 10px;
+  --ds-touch: 30px;
+  --dsh-scrollbar-width: 8px;
+}
+
+/* 深色：**跟随系统**（用户 2026-10-01 要求去掉切换按钮）。
+ * 选择器刻意用 `body[data-ds-dark-theme]` —— 这正是 DSH 自己的深色选择器（docs/03 V2），
+ * 由 demo.js 依据 `prefers-color-scheme` 设置；`?theme=dark|light` 是验证用的调试钩子。
+ * 好处：demo 与真机走同一条通道，不再各写一套开关。 */
+body[data-ds-dark-theme] {
+  --dsw-alias-bg-layer-1: #232324;
+  --dsw-alias-bg-layer-2: #2c2c2e;
+  --dsw-alias-bg-layer-3: #1b1b1c;
+  --dsw-alias-label-primary: #f4f4f5;
+  --dsw-alias-label-secondary: #b9b9c0;
+  --dsw-alias-label-caption: #8b8b93;
+  --dsw-alias-border-l1: #3a3a3d;
+  --dsw-alias-border-l2: #4a4a4e;
+  --dsw-alias-border-l4: rgba(255, 255, 255, .20);
+  --dsw-alias-interactive-bg-hover-solid: #353638;
+  --dsw-alias-interactive-bg-hover-accent: rgba(255, 255, 255, .24);
+  --dsw-alias-label-tertiary: #adb2b8;
+  --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, .07);
+  --dsw-alias-brand: #8b8bf5;
+  --ds-color-green: #4ade80;
+  --ds-color-teal: #2dd4bf;
+  --ds-color-purple: #c084fc;
+  --ds-color-orange: #fb923c;
+  --ds-color-blue: #60a5fa;
+  --ds-color-amber: #fbbf24;
+  --ds-color-red: #f87171;
+  --ds-color-indigo: #a5b4fc;
+  --ds-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+
+* { box-sizing: border-box; }
+/* ⚠️ 必须显式声明：下面 .modal-wrap/.drawer 用了 display:flex，会盖掉 UA 对 [hidden] 的 display:none */
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-primary);
+  font: 14px/22px -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden;               /* 页面本身绝不横向滚：横向滚动只发生在卡片内部的滚动条里 */
+}
+
+/* ---------- 顶栏 + 状态开关（窄屏自动换行，不横向溢出） ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+  background: var(--dsw-alias-bg-layer-1);
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+.brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.brand .tag { font-size: 12px; color: var(--dsw-alias-label-caption); border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px; padding: 1px 8px; }
+.brand .link { color: var(--dsw-alias-brand); text-decoration: none; font-size: 12px; }
+.switches { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.sw {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px;
+  padding: 4px 10px; font-size: 12px; color: var(--dsw-alias-label-secondary);
+  background: transparent; cursor: pointer; min-height: var(--ds-touch); white-space: nowrap;
+}
+.sw[aria-pressed="true"] { border-color: var(--dsw-alias-brand); color: var(--dsw-alias-label-primary); }
+.sw i { width: 8px; height: 8px; border-radius: 999px; background: var(--dsw-alias-label-caption); }
+.sw[aria-pressed="true"] i { background: var(--ds-color-green); }
+
+.btn {
+  min-height: var(--ds-touch); padding: 5px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary); font-size: 12px;
+}
+.btn:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.btn.ghost { background: transparent; }
+.btn.danger { border-color: var(--ds-color-red); color: var(--ds-color-red); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.sm { min-height: 26px; padding: 2px 8px; font-size: 12px; }
+
+/* 分段开关（按轮次/按步骤 · 总计/增量 · 自适应）：参照参考插件的 .lc-seg */
+.seg {
+  min-height: var(--ds-touch); padding: 3px 9px; font-size: 12px; cursor: pointer;
+  border: 1px solid var(--dsw-alias-border-l2); background: transparent;
+  color: var(--dsw-alias-label-secondary); border-radius: 7px; white-space: nowrap;
+}
+.seg + .seg { margin-left: -1px; }
+.seg:first-of-type { border-radius: 7px 0 0 7px; }
+.seg[aria-pressed="true"] { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-brand); font-weight: 600; }
+.seg:disabled { opacity: .45; cursor: not-allowed; }
+.segsep { width: 8px; }
+
+/* ---------- 说明条 ---------- */
+.noticebar {
+  margin: 12px 14px 0; padding: 8px 12px; border-radius: var(--ds-radius);
+  background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-secondary); display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+
+/* ---------- 主布局：**流式列**（无 @media：窄屏自动单列） ---------- */
+/* ---------- 主布局：两列瀑布式独立列 ----------
+ * 每列从顶部单独向下排，不把另一列卡片高度带进本列的定位计算；因此没有行式布局的顶部空洞。
+ * 列宽来自容器等分，`minmax(min(360px, 100%), 1fr)` 是“可缩到当前容器”的下限，不是卡片固定宽度。 */
+.masonry { display: grid; grid-template-columns: repeat(2, minmax(min(360px, 100%), 1fr)); gap: 12px; padding: 12px 14px; align-items: start; }
+.masonry-col { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.masonry-col > .card, .masonry-col > .sticky-drafts { width: 100%; box-sizing: border-box; margin: 0; }
+.masonry-col > .sticky-drafts { display: flex; }
+@media (max-width: 719px) { .masonry { grid-template-columns: minmax(0, 1fr); } }
+
+.card {
+  background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--ds-radius); padding: 10px 12px; min-width: 0;
+  container-type: inline-size;         /* ← 卡片内部用容器查询自适应（参照参考插件的 @container 写法） */
+}
+.card-title {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  /* 与「快照与子会话」的块标题**同一套语言**：标题下一道细虚线 + 右侧读数（两端对齐） */
+  margin: 0 0 8px; padding-bottom: 6px;
+  border-bottom: 1px dashed var(--dsw-alias-border-l1);
+  font-weight: 600; font-size: 13px; color: var(--dsw-alias-label-primary);
+}
+.card-title .hint { font-weight: 400; font-size: 12px; color: var(--dsw-alias-label-caption); }
+.card-title .bmeta { margin-left: auto; font-weight: 400; font-size: 12px; color: var(--dsw-alias-label-caption); }
+
+/* ---------- 状态数字卡 ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); gap: 8px; }
+.stat { border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; padding: 8px; min-width: 0; }
+.stat b { display: block; font-size: 18px; line-height: 24px; }
+.stat span { font-size: 12px; color: var(--dsw-alias-label-caption); }
+
+/* ---------- 趋势图（参照参考插件 trendChart：固定柱宽 + 横向滚动 + 吸附边界的 overscroll） ---------- */
+.trendwrap { display: flex; gap: 6px; align-items: stretch; }
+.axis { position: relative; width: 40px; height: 150px; padding-top: 18px; color: var(--dsw-alias-label-secondary); font-size: 11px; flex: none; }
+.axis span { position: absolute; right: 0; line-height: 1; }
+/* 纵轴 5 档：位置数值与上游 `.lc-axis-*` 相同（13 / 41 / 69 / 97 / 125） */
+.axis .at-top { top: 13px; }
+.axis .at-q3  { top: 41px; }
+.axis .at-mid { top: 69px; }
+.axis .at-q1  { top: 97px; }
+.axis .at-bot { top: 125px; }
+/* The duration overlay's right-hand axis: labels stream rightward away from the plot. */
+.axis-r { width: 34px; order: 3; }
+.axis-r span { left: 0; right: auto; }
+.trendpos { order: 2; }
+/* Duration curve: one pointer-transparent polyline riding the bar area. */
+.dcurve { position: absolute; top: 0; left: 0; z-index: 2; overflow: visible; pointer-events: none; }
+.dcurve polyline { fill: none; stroke: var(--dsw-alias-brand); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.dnafill { display: block; width: 100%; border-radius: 2px 2px 0 0; background-size: 100% 100%; }
+.chart-dim .dcurve { opacity: .35; }
+/* 定位上下文：tooltip 必须挂在**滚动容器外面**——放里面会撑大 scrollWidth，
+   让横向滚动条在每次 hover 时开合、整张卡片跟着跳（参考插件原话）。 */
+.trendpos { position: relative; flex: 1; min-width: 0; }
+.chart-tip {
+  position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 6;
+  display: flex; flex-direction: column; gap: 2px;
+  max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere;
+  background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px; padding: 4px 9px; font-size: 12px; line-height: 17px;
+  color: var(--dsw-alias-label-primary); box-shadow: 0 2px 8px rgba(0,0,0,.18);
+  pointer-events: none;                     /* 不许挡住下面的柱子，否则 hover 会闪 */
+}
+.chart-tip span + span { color: var(--dsw-alias-label-secondary); }
+.chart-tip .tipmark { color: var(--ds-color-amber); }
+.trendscroll {
+  flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden;
+  overscroll-behavior-x: contain;              /* 滑到头不链到浏览器的返回/前进 */
+  scrollbar-gutter: stable;                    /* 有无滚动条都不跳版 */
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  padding-bottom: var(--dsh-scrollbar-width, 8px);
+}
+.trendinner { width: max-content; min-width: 100%; }
+.markers { position: relative; height: 14px; }
+.mark { position: absolute; top: 0; font-size: 11px; color: var(--ds-color-amber); text-align: center; }
+.bars { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 112px; }
+/* 趋势柱体（用户 2026-10-01 反馈：移上去、点中了都看不出是哪一根）
+ * 照参考插件 dsh-context 的 .lc-bar 定死三件事：
+ *   ① **整列**都是命中区（height:100%），色块画在内层 .tbar-fill 上 —— 短柱子上方的空白也能移中；
+ *   ② hover 给整列底色 + 虚线框 + 色块提亮（原来只有一根 1px 虚线，等于没做）；
+ *   ③ 选中给实线框 + 底色，并且**声明在 hover 之后**。
+ * ⚠️ 顺序陷阱（参考插件源码里专门注释过）：`.sel` 与 `:hover` 同特异性，
+ *    选中规则若排在 hover 前面，鼠标停在刚点过的柱子上时虚线 hover 会盖掉实线选中，
+ *    只有把指针移开才看得见"选中了"。所以下面三段的先后顺序不能改。 */
+.tbar {
+  position: relative;
+  flex: none; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer;
+  display: flex; align-items: flex-end;
+  border-radius: 2px 2px 0 0; outline: 1px dashed transparent; outline-offset: 1px;
+  transition: background-color .15s ease-in-out, outline-color .15s ease-in-out;
+}
+/* 柱子本体只是**整列命中区**；真正的图形是内层按类别分出来的段（照参考插件 dsh-context 的
+ * `.lc-bar` + `.lc-cat-seg`：颜色 = 类别，段高 = 该类在这根柱子里的量）。 */
+.tbar-fill { display: block; width: 100%; transition: filter .15s ease-in-out; }
+.tbar-stack { display: flex; flex-direction: column-reverse; }   /* 总计：段从下往上堆 */
+.tbar-stack > .cseg:first-child { border-radius: 0 0 2px 2px; }
+.tbar-stack > .cseg:last-child { border-radius: 2px 2px 0 0; }
+/* ⚠️ 类别色段叫 .cseg，**不能**叫 .seg —— .seg 已经是分段控件按钮的类（上面第 110 行），
+ * 撞名会把这些按钮变成 display:block; width:100%（自己踩过一次）。 */
+.cseg { display: block; width: 100%; }
+/* 增量：围绕**零线**分成两臂 —— 正差向上、负差向下，颜色仍是类别（方向表示正负） */
+.tbar-diverge { position: absolute; inset: 0; height: 100%; }
+.arm { position: absolute; left: 0; width: 100%; display: flex; }
+.arm-up { flex-direction: column-reverse; }
+.arm-up > .cseg:last-child { border-radius: 2px 2px 0 0; }
+.arm-down { flex-direction: column; }
+.arm-down > .cseg:last-child { border-radius: 0 0 2px 2px; }
+.zeroline { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--dsw-alias-border-l2); pointer-events: none; }
+/* ① 悬停预览：整列底色 + 虚线框。
+ * ⚠️ **不许**用 `filter: brightness()` 提亮柱子 —— 那会把类别色整体改掉，
+ * 于是"柱体的紫/橙/黄和右侧分类树的色块对不上"（用户 2026-10-01 实测反馈）。
+ * 反馈一律走**列底色 + 框**这两条不改变色值的通道。 */
+.tbar:hover { background: var(--dsw-alias-interactive-bg-hover); outline-color: var(--dsw-alias-brand); }
+/* ② 选中那一轮里的其它柱子：整轮底色（照参考插件的 lc-bar-in-turn）——按步骤模式下一轮多根，靠它才认得出是哪一轮 */
+.tbar.in-turn { background: color-mix(in srgb, var(--dsw-alias-brand) 10%, transparent); }
+/* ③ 选中的柱子：实线框 + 底色（声明在 hover 之后，鼠标停在它身上也看得清） */
+.tbar.sel {
+  background: color-mix(in srgb, var(--dsw-alias-brand) 20%, transparent);
+  outline: 2px solid var(--dsw-alias-label-primary); outline-offset: 1px;
+}
+.strip { display: flex; align-items: stretch; gap: 3px; margin-top: 2px; }
+.tcell {
+  flex: none; height: 22px; padding: 0; cursor: pointer; overflow: hidden; white-space: nowrap;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 4px; font-size: 11px;
+  background: transparent; color: var(--dsw-alias-label-caption);
+}
+.tcell:hover { background: var(--dsw-alias-interactive-bg-hover); }
+/* ⚠️ 用户 2026-10-02：「（那排轮号）17 点了没有反应」—— 原来这排格子**没有选中态**，
+ * 点完看不出哪一格被选中（按轮次模式又恰好不弹提示）⟹ 现在给当前轮那一格描边。
+ * 只改这一格的外观，不动坐标轴宽度（宽度跟着轮长走，改了就与柱子对不齐）。 */
+.tcell.is-sel { border-color: var(--dsw-alias-brand); color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover); font-weight: 600; }
+
+/* 步级快捷片 */
+.stepchips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.chipstep {
+  min-height: var(--ds-touch); padding: 3px 10px; border-radius: 999px; cursor: pointer; font-size: 12px;
+  border: 1px solid var(--dsw-alias-border-l2); background: transparent; color: var(--dsw-alias-label-secondary);
+}
+.chipstep.sel { border-color: var(--dsw-alias-brand); color: var(--dsw-alias-label-primary); font-weight: 600; }
+.chipstep.live { border-style: dashed; }
+
+/* ---------- 分类树 ---------- */
+.catrow {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  background: transparent; border: 0; border-radius: 8px; padding: 6px 8px;
+  color: var(--dsw-alias-label-primary); cursor: pointer; min-height: var(--ds-touch);
+}
+.catrow:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.catrow .chev { width: 8px; height: 8px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); opacity: .6; flex: none; }
+.catrow[aria-expanded="true"] .chev { transform: rotate(45deg); }
+.catrow .swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; cursor: pointer; }
+.catrow .swatch.focused { box-shadow: 0 0 0 2px var(--dsw-alias-label-primary); }
+.catrow .label { flex: 0 1 auto; }
+.catrow .grow { flex: 1 1 auto; }
+.catrow .count, .catrow .tokens, .catrow .pct { font-size: 12px; color: var(--dsw-alias-label-caption); margin-left: 6px; white-space: nowrap; }
+.catbody { padding: 2px 0 6px 20px; }
+.catsq { width: 12px; height: 12px; border-radius: 3px; flex: none; cursor: pointer; }
+
+/* ---------- 元素行 ---------- */
+.row { border-top: 1px dashed var(--dsw-alias-border-l1); }
+.row:first-child { border-top: 0; }
+.row-main {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  background: transparent; border: 0; padding: 5px 6px; color: var(--dsw-alias-label-primary);
+  cursor: pointer; min-height: var(--ds-touch);
+}
+.row-main:hover { background: var(--dsw-alias-interactive-bg-hover); border-radius: 6px; }
+.row-main .tagchip { font-size: 11px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.row-main .preview { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-secondary); }
+.row-main .tok { font-size: 11px; color: var(--dsw-alias-label-caption); white-space: nowrap; }
+.row-body { padding: 6px 8px 10px 22px; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
+.row-body .meta { color: var(--dsw-alias-label-caption); font-size: 12px; margin-bottom: 4px; }
+.row.shadowed { opacity: .55; }
+.row.shadowed .preview { text-decoration: line-through; }
+/* 已删除（`docs/03` R4.8）：删除线画在**当前生效的正文**上 —— 有改稿时 `.preview` 渲染的就是改稿。 */
+.row.deleted .preview { text-decoration: line-through; opacity: .72; }
+
+/* ---------- 动作条 ---------- */
+.actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 6px 6px 22px; }
+.seq { font-size: 11px; color: var(--dsw-alias-label-caption); border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; padding: 0 6px; }
+.chip-soft { font-size: 11px; border-radius: 999px; padding: 0 6px; border: 1px dashed var(--dsw-alias-border-l2); color: var(--dsw-alias-label-caption); }
+.chip-draft { font-size: 11px; border-radius: 999px; padding: 0 6px; border: 1px solid var(--ds-color-amber); color: var(--ds-color-amber); }
+.chip-shadow { font-size: 11px; border-radius: 999px; padding: 0 6px; border: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-caption); }
+
+/* 「标记为不要」的标记（docs/11 D65）：与改过区分开 —— 它是**作废**，不是改过。 */
+.chip-excluded { font-size: 11px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-interactive-bg-hover-solid); border: 1px dashed var(--dsw-alias-border-l2); border-radius: 4px; padding: 0 6px; }/* 输入去向标记（`docs/03` R3.3.3）：**只有两种**，界面上凡"让你写字"的地方都必须带一个。
+ *   `.dest-local` = 只写本地（灰虚线，与「尚无固定块」同一套语言）
+ *   `.dest-model` = 会进模型上下文（琥珀实线：提醒"模型会读到这段话，写清楚 —— 别写给自己看的备忘"）
+ * 字段标签里的标记要跟文字同排（`.field span` 默认是 block）→ 单独给 inline-block。 */
+.dest-model { border-style: solid; border-color: var(--ds-color-amber); color: var(--ds-color-amber); }
+.dest-local { opacity: .85; }
+.field span > .chip-soft, .orch-toolbar .chip-soft { display: inline-block; margin-left: 4px; }
+.chain { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+
+/* ---------- 上下文事件（会变的做成行，不变的收成小字） ---------- */
+.evsum { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--dsw-alias-label-secondary); margin: 2px 0 6px; }
+.evchip { font-size: 11px; border-radius: 999px; padding: 0 7px; border: 1px solid var(--dsw-alias-border-l2); }
+.evchip-done { border-color: var(--ds-color-indigo); color: var(--ds-color-indigo); }
+.evchip-todo { color: var(--dsw-alias-label-caption); }
+.evlist { display: flex; flex-direction: column; gap: 4px; }
+.evrow { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l2); border-left-width: 3px; background: var(--dsw-alias-bg-layer-2); }
+.evrow.is-done { border-left-color: var(--ds-color-indigo); }
+.evrow.is-todo { border-left-color: var(--dsw-alias-border-l2); border-style: dashed; background: transparent; opacity: .62; }
+.evicon { font-size: 12px; }
+.evrow.is-todo .evicon { filter: grayscale(1); }
+.evmain { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; font-size: 12px; }
+.evlabel { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evat { font-size: 11px; color: var(--dsw-alias-label-caption); white-space: nowrap; }
+.evstate { font-size: 11px; border-radius: 999px; padding: 0 6px; white-space: nowrap;
+  border: 1px solid var(--ds-color-indigo); color: var(--ds-color-indigo); }
+.evrow.is-todo .evstate { border-color: var(--dsw-alias-border-l2); color: var(--dsw-alias-label-caption); }
+.evhint { margin: 6px 0 0; }
+
+/* ---------- 内联编辑器 ---------- */
+.editor { margin: 0 6px 10px 22px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; padding: 8px; background: var(--dsw-alias-bg-layer-2); }
+.editor .etitle { font-size: 12px; font-weight: 600; margin: 0 0 2px; }
+.editor .enote { font-size: 12px; color: var(--dsw-alias-label-secondary); margin: 0 0 8px; }
+.field { display: block; margin-bottom: 8px; }
+.field span { display: block; font-size: 12px; color: var(--dsw-alias-label-caption); margin-bottom: 3px; }
+.field textarea, .field input, .modal input {
+  width: 100%; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; padding: 6px; font: inherit; resize: vertical;
+}
+.efoot { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.eblocked { color: var(--ds-color-amber); font-size: 12px; margin: 4px 0; }
+.emsg-err { color: var(--ds-color-red); font-size: 12px; margin: 4px 0; }
+.emsg-ok { color: var(--ds-color-green); font-size: 12px; margin: 4px 0; }
+
+/* ---------- 版本历史 ---------- */
+.history { margin: 0 6px 10px 22px; border: 1px dashed var(--dsw-alias-border-l2); border-radius: 8px; padding: 8px; }
+.vrow { display: flex; align-items: center; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
+.vrow .vlabel { font-size: 12px; color: var(--dsw-alias-label-primary); min-width: 150px; }
+.vrow .vtext { flex: 1 1 200px; min-width: 0; font-size: 12px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vrow .vwhy { font-size: 11px; color: var(--dsw-alias-label-caption); }
+
+/* ---------- 快照与子会话 ----------
+ * 排布语法与「上下文浏览器 / 上下文事件」一致：小标题(.subhead) + 行(.orch-row)。
+ * 每个子会话/成员行是**两行**：上行身份（id / 来源 / 状态 / 描述），下行动作（缩进 22px，与 .actions 同款）。
+ * 理由（用户 2026-09-30 反馈"这块没有其他几个部分好看"）：旧写法把「打开」留在右上角、
+ * 其余按钮换行后带悬挂缩进，同一张卡里两行子会话的排布还各不相同。 */
+.orch-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 0 4px; }
+.orch-toolbar input { flex: 1 1 220px; min-width: 0; }
+.orch-toolbar .cap { flex: 1 1 100%; }
+.warn-text { color: var(--ds-color-amber); }
+.orch-row { padding: 6px 0 2px; border-top: 1px dashed var(--dsw-alias-border-l1); }
+.orch-row:first-child { border-top: 0; }
+.orch-id { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.snapid { font-family: ui-monospace, monospace; font-size: 12px; }
+.orch-desc { flex: 1 1 160px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.orch-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 0 4px 22px; }
+.orch-actions .cap { margin-left: 2px; }   /* 说明挨着按钮，不顶到最右（顶到最右会显得左边空） */
+.orch-note { font-size: 12px; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+.badge-src-own { font-size: 11px; border-radius: 999px; padding: 0 6px; border: 1px solid var(--ds-color-teal); color: var(--ds-color-teal); }
+/* `docs/03` R2.1/R4.6：助手消息行的徽章「助手消息仅可批注」（它只给批注，不给编辑） */
+.badge-asst { font-size: 11px; border-radius: 999px; padding: 0 6px; border: 1px dashed var(--dsw-alias-label-caption); color: var(--dsw-alias-label-caption); }
+.badge-src-team { font-size: 11px; border-radius: 999px; padding: 0 6px; border: 1px solid var(--ds-color-purple); color: var(--ds-color-purple); }
+.badge-state { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; border-radius: 999px; padding: 0 6px; border: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary); }
+.dot { width: 8px; height: 8px; border-radius: 999px; flex: none; }
+.dot-ok { background: var(--ds-color-green); }
+.dot-warn { background: var(--ds-color-amber); }
+.cap { font-size: 12px; color: var(--dsw-alias-label-caption); overflow-wrap: anywhere; }
+.list-label { margin: 8px 0 2px; }
+
+/* ---------- 官方团队区块（只读） ---------- */
+/* ---------- 「快照与子会话」卡：按内容块分区 ----------
+ * 用户 2026-10-01：「整块挤成一个大竖条、看着乱；宽屏应该横排，窄屏竖排但每块要明显区分」。
+ * 宽屏（≥1040px）：冻结一列（跨两行）、子会话索引 + 待处理一列、官方团队跨两列。
+ * 窄屏：单列堆叠，靠 .orchblock 的边框/底色/标题把四块分开（不许挤成一片）。 */
+/* ---------- 「子会话」卡：视觉照抄用户确认的 v0 定稿（2026-10-08 读它的计算样式取得）----------
+ * 对照类名：v0 的 `sessionsPanel` / `sessionLaunch` / `sessionList` / `sessionCard` / `sessionStatus`。
+ * 我们只搬样式，**文案仍是自己的**。 */
+.orchgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.orchblock {
+  min-width: 0; padding: 11px 12px; border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.orchblock > .blocktitle {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  margin: 0 0 11px; padding-bottom: 11px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+/* 开子会话块（v0 的 `.sessionLaunch`）：浅底 + 圆角 + 左方形图标位 + 右侧主按钮。 */
+.orch-launch { display: flex; align-items: center; gap: 11px; padding: 10px 11px; border: 1px solid var(--dsw-alias-border-l3); border-radius: 9px; background: var(--dsw-alias-interactive-bg-hover-solid); }
+.orch-copy { flex: 1 1 auto; min-width: 0; }
+.orch-copy .cap { margin: 0; font-size: 10px; line-height: 1.45; }
+/* 主按钮（v0 的 `.openDialogButton`）：`nowrap` 必须留 —— 我们的「开启子会话」比 v0 的更长。 */
+.orch-open { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 33px; padding: 0 10px; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l4); border-radius: 7px; }
+.orch-open:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); border-color: var(--dsw-alias-label-tertiary); }
+.orch-open:disabled { cursor: not-allowed; opacity: .56; }
+
+.orch-list { display: grid; gap: 7px; }
+.orch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 8px 10px; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; transition: border-color .14s, box-shadow .14s; }
+.orch-row:hover { border-color: var(--dsw-alias-border-l3); box-shadow: 0 2px 8px var(--dsw-alias-interactive-bg-hover); }
+.orch-main { display: flex; flex: 1 1 auto; align-items: flex-start; gap: 9px; min-width: 0; }
+.orch-avatar { display: grid; place-items: center; flex: 0 0 auto; width: 28px; height: 28px; font-size: 15px; line-height: 1; color: var(--dsw-alias-label-tertiary); background: var(--dsw-alias-interactive-bg-hover-solid); border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; }
+.orch-content { flex: 1 1 auto; min-width: 0; }
+.orch-id { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; min-width: 0; }
+.orch-id .snapid { font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 10px; letter-spacing: .03em; color: var(--dsw-alias-label-primary); }
+.orch-note { margin: 4px 0 3px; font-size: 11px; line-height: 1.45; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+.orch-subnote { font-size: 9px; line-height: 1.4; color: var(--dsw-alias-label-caption); }
+.orch-clock { font-size: 10px; color: var(--dsw-alias-label-caption); }
+/* 状态胶囊 / 徽章（v0 的 `.sessionStatus` / `.sessionModeBadge` / `.originBadge`）。 */
+.badge-state { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 5px; min-height: 22px; padding: 2px 8px; font-size: 10px; line-height: 1.3; white-space: nowrap; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-interactive-bg-hover-solid); border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px; }
+.badge-src-own, .badge-src-team { font-size: 9px; line-height: 1.3; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary); }
+.badge-src-own { color: var(--dsw-alias-brand); border-color: var(--dsw-alias-brand); }
+/* 状态胶囊的色调（v0 的 .statusRunning/.statusIdle）：旧的 `.s-run` 只该给圆点着色，别把整颗胶囊染成琥珀。 */
+.badge-state.s-run { color: var(--ds-color-green); border-color: var(--ds-color-green); }
+.orch-block .blocktitle .bmeta { margin-left: auto; font-weight: 400; color: var(--dsw-alias-label-caption); font-size: 12px; }
+/* ---------- 借鉴 V0 的"小细节"（配色不动，只搬结构与边框语言） ----------
+ * ① 块标题两端对齐：左块名 + 右读数；② 行间细虚线；③ 行右"状态 + ›"；④ 块底整宽次级按钮。
+ * ⚠️ "焦点块加彩色标记"（无论整圈描边还是左侧竖条）已被用户否掉 —— 与整页风格不和谐，别再加回来。 */
+.blocktitle .bmeta { margin-left: auto; font-weight: 400; color: var(--dsw-alias-label-caption); font-size: 12px; }
+/* 行间细虚线：分类树 / 浏览器行为与分块内的行同一种语言 */
+.catbody .row + .row,
+#cardBrowser .row + .row { border-top: 1px dashed var(--dsw-alias-border-l1); }
+/* 浏览器行的动作条与正文之间也来一道（轻），让"身份 / 动作"两层更清楚 */
+#cardBrowser .row .actions { border-top: 1px dashed var(--dsw-alias-border-l1); padding-top: 4px; }
+
+.orchblock .orch-row + .orch-row,
+.orchblock .orch-row + .cap,
+.orchblock .task + .task { border-top: 1px dashed var(--dsw-alias-border-l1); }
+.orch-row .chev { color: var(--dsw-alias-label-caption); font-size: 14px; line-height: 1; padding-left: 6px; }
+.btn.block { display: block; width: 100%; text-align: center; }
+.orchblock:has(.warn-text) { border-color: var(--ds-color-amber); }
+.orchblock > .subhead + .subhead { margin-top: 6px; }
+/* 宽屏也不再并排：v0 定稿里「开子会话」是列表上方的常驻块，两块纵向堆叠（窄屏同样单列）。
+   原来那套 `grid-template-areas: spawnone children / pending / team` 随 pending/team 两块删除已成死规则。 */
+
+.subhead { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 12px; font-weight: 600; margin: 10px 0 4px; color: var(--dsw-alias-label-secondary); }
+.subhead .hint { font-weight: 400; color: var(--dsw-alias-label-caption); }
+.roster { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0; }
+.member { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px; padding: 1px 8px; }
+.task { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; border-top: 1px dashed var(--dsw-alias-border-l1); }
+.task:first-child { border-top: 0; }
+.task .subject { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task .owner { margin-left: auto; white-space: nowrap; }
+.task .tstat, .member .mstat { width: 8px; height: 8px; border-radius: 999px; flex: none; }
+.s-idle { background: var(--dsw-alias-label-caption); }
+.s-run { background: var(--ds-color-amber); }
+.s-block { background: var(--ds-color-orange); }
+.s-done { background: var(--ds-color-green); }
+.s-fail { background: var(--ds-color-red); }
+.muted { color: var(--dsw-alias-label-caption); }
+
+/* ---------- 吸顶未生效 ---------- */
+.sticky-drafts {
+  position: sticky; top: calc(56px + env(safe-area-inset-top, 0px)); z-index: 30;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; border-radius: var(--ds-radius);
+  background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--ds-color-amber);
+}
+
+/* ---------- 抽屉 / 弹窗 / 回执 ---------- */
+/* 讲解面板：像 DSH 右侧栏一样**推**出来 —— 内容被挤窄，而不是被盖住。
+ * 做法：面板还是 fixed 贴右边，但打开时给 body 加 padding-right（腾出同宽的空间），
+ * 于是所有内容重新排版到左侧、右侧不再被遮住，也就不用"先关掉才能看"。
+ * 窄屏放不下 420px 的推挤 → 回退成遮罩式（真侧栏在手机上也这么做）。 */
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); z-index: 60;
+  background: var(--dsw-alias-bg-layer-2); border-left: 1px solid var(--dsw-alias-border-l2);
+  box-shadow: var(--ds-shadow); display: flex; flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  animation: drawer-in .16s ease-out;
+}
+@keyframes drawer-in { from { transform: translateX(12px); opacity: .6; } to { transform: none; opacity: 1; } }
+body.drawer-open { padding-right: min(420px, 100vw); }
+body { transition: padding-right .18s ease-out; }
+/* 窄屏/手机：推不开（一共才那么点宽）→ 退回遮罩式，这时才需要"点外面关掉" */
+@media (max-width: 899px) {
+  body.drawer-open { padding-right: 0; }
+  body.drawer-open::before { content: ''; position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,.35); }
+}
+.drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.drawer-body { padding: 10px 12px; overflow: auto; -webkit-overflow-scrolling: touch; }
+.kv { margin-bottom: 8px; }
+.kv b { display: block; font-size: 12px; color: var(--dsw-alias-label-caption); font-weight: 500; }
+.kv div { font-size: 13px; overflow-wrap: anywhere; }
+.modal-wrap { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 20px; }
+/* 确认框尺寸照抄 v0 定稿（2026-10-08 读它的计算样式得到）：固定标题栏 + 只有中间可滚 + 固定底栏。 */
+.modal { width: min(620px, calc(100vw - 28px)); max-height: min(740px, calc(100dvh - 28px)); background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; box-shadow: var(--ds-shadow); display: flex; flex-direction: column; overflow: hidden; font-size: 13px; line-height: 1.55; }
+.modal-head { flex: 0 0 auto; padding: 14px 17px 13px; border-bottom: 1px solid var(--dsw-alias-border-l1); font-size: 15px; font-weight: 650; line-height: 1.4; }
+.modal-body { flex: 1 1 auto; min-height: 0; padding: 12px 16px 14px; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.modal-foot { flex: 0 0 auto; display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 10px 16px calc(11px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--dsw-alias-border-l1); flex-wrap: wrap; }
+.warn { margin: 0 0 11px; color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
+/* 一项一块：第一行「编号 + 标题」，第二行完整说明；项间 1px 虚线。 */
+.list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; overflow: hidden; }
+.list li { padding: 8px 11px 9px; }
+.list li + li { border-top: 1px dashed var(--dsw-alias-border-l1); }
+.list .ci-title { display: flex; align-items: baseline; gap: 5px; margin: 0; font-size: 12.5px; font-weight: 650; line-height: 1.45; color: var(--dsw-alias-label-primary); }
+.list .ci-num { flex: 0 0 auto; font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.list li p { margin: 3px 0 0; font-size: 12px; line-height: 1.55; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+.modal-reason { display: block; margin: 11px 0 0; padding: 10px 11px 11px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-interactive-bg-hover-solid); }
+.modal-reason > span { display: block; font-size: 12px; font-weight: 650; line-height: 1.45; color: var(--dsw-alias-label-primary); }
+.modal-reason .rhint { margin: 3px 0 8px; font-size: 11px; font-weight: 400; line-height: 1.45; color: var(--dsw-alias-label-secondary); }
+.modal-reason input, .modal-reason textarea { width: 100%; box-sizing: border-box; min-height: 38px; padding: 7px 9px; font: inherit; font-size: 12.5px; border: 1px solid var(--dsw-alias-border-l4); border-radius: 6px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
+.modal-reason input::placeholder, .modal-reason textarea::placeholder { color: var(--dsw-alias-label-caption); }
+.modal-carrier-options { position: relative; margin-top: 11px; }
+.modal-picker-bar { display: flex; align-items: center; width: fit-content; max-width: 100%; height: 32px; padding: 2px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-1); }
+.modal-picker-bar > i { width: 1px; height: 16px; background: var(--dsw-alias-border-l1); }
+.modal-picker-trigger { display: flex; align-items: center; gap: 4px; height: 28px; max-width: 310px; padding: 0 5px 0 8px; border: none; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 13px; cursor: pointer; }
+.modal-picker-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.modal-picker-menu { position: fixed; z-index: 1100; width: min(300px, calc(100vw - 32px)); max-height: min(320px, calc(100vh - 96px)); overflow-y: auto; padding: 4px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); box-shadow: var(--dsw-elevation-prominent, var(--ds-shadow)); }
+.modal-picker-menu button { display: flex; justify-content: space-between; width: 100%; min-height: 34px; padding: 5px 7px; border: none; border-radius: 8px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; text-align: left; cursor: pointer; }
+.modal-picker-menu button:hover, .modal-picker-menu button:focus-visible { background: var(--dsw-alias-interactive-bg-hover); }
+.modal-carrier-options .modal-final { display: flex; flex-direction: column; margin-top: 11px; padding: 9px 10px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; }
+.modal-carrier-options .modal-final > span { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary); }
+.modal-carrier-options .rhint { margin: 3px 0 8px; font-size: 11px; font-weight: 400; color: var(--dsw-alias-label-secondary); }
+.modal-carrier-options textarea { width: 100%; min-width: 0; box-sizing: border-box; min-height: 132px; max-height: min(36vh, 260px); padding: 7px 9px; resize: vertical; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l4); border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; line-height: 1.55; }
+.modal-foot .btn { min-height: 35px; padding: 0 12px; font-size: 12px; border-radius: 7px; }
+@media (max-width: 520px) {
+  .modal-wrap { align-items: center; padding: 14px; }
+  .modal { max-height: calc(100dvh - 28px); }
+}
+
+.toast-wrap { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 80; display: flex; flex-direction: column; gap: 6px; align-items: center; width: min(92vw, 560px); }
+.toast { max-width: 100%; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px; padding: 6px 14px; box-shadow: var(--ds-shadow); font-size: 13px; overflow-wrap: anywhere; }
+.toast.err { border-color: var(--ds-color-red); color: var(--ds-color-red); }
+
+/* ---------- 自测面板 ---------- */
+.selfcheck {
+  position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 50;
+  width: min(460px, calc(100vw - 24px)); max-height: 46vh; overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--ds-radius); box-shadow: var(--ds-shadow); padding: 10px 12px; font-size: 12px;
+}
+.selfcheck h4 { margin: 8px 0 4px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.selfcheck .ok { color: var(--ds-color-green); }
+.selfcheck .bad { color: var(--ds-color-red); }
+.selfcheck code { background: var(--dsw-alias-bg-layer-3); padding: 0 4px; border-radius: 4px; }
+
+/* 下拉外面包一层：编号/高亮要挂在**能装子节点**的元素上
+ * （<select> 只能装 option，塞进去的编号会被浏览器丢掉 —— 用户实测"编号看不见"就是这个） */
+.pickwrap { position: relative; display: inline-flex; align-items: center; }
+
+/* 「?」帮助标记：给**动态出现**的按钮用（编辑器里的提交/取消、确认框里的确认）。
+ * 做法与讲解模式的序号**完全一致**：贴着元素的**左上角**飘一个小圆标 —— 一眼就知道它对应哪个按钮。
+ * 用户 2026-10-01：「我说的问号不是在按钮后面单独加一个问号……这么做用户体验看着很差」。 */
+.qwrap { position: relative; display: inline-flex; align-items: center; }
+.qfloat {
+  position: absolute; top: -9px; left: -8px; z-index: 8;
+  min-width: 16px; padding: 0 4px; text-align: center; cursor: help; user-select: none;
+  background: var(--dsw-alias-brand); color: #fff; font-size: 10px; line-height: 15px;
+  border-radius: 999px; box-shadow: 0 0 0 1px var(--dsw-alias-bg-layer-1);
+}
+.qfloat:hover, .qfloat:focus-visible { outline: 2px solid var(--dsw-alias-label-primary); outline-offset: 1px; }
+/* "这条批注针对哪一条"：用人话（轮/步/类别/正文开头）说，seq 退居括号里 */
+.targetbox {
+  margin: 4px 0 8px; padding: 6px 8px; border-left: 3px solid var(--dsw-alias-brand);
+  background: var(--dsw-alias-bg-layer-3); border-radius: 4px;
+  font-size: 12px; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere;
+}
+/* 编辑器里的「高级」折叠（思考文本这类多数消息没有的字段） */
+.adv { margin: 4px 0 8px 22px; }
+.adv summary { cursor: pointer; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+/* 批注的"作废范围"选择器：默认就这一条，要扩大才选 */
+.pickone { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.pickone input { width: auto; min-height: 0; }
+.esteps { margin: 6px 0 0; }
+
+/* ---------- 讲解模式 ----------
+ * ⚠️ 硬规矩：讲解高亮**只能画在伪元素上**，不许占用元素自身的 outline / background / border。
+ * 原因（用户 2026-10-01 实测）：`body.explain [data-explain]` 的特异性是 (0,2,1)，高于
+ * `.tbar:hover` / `.tbar.sel`（都是 0,2,0）→ 直接把柱体的 hover/选中整片盖掉：
+ * 开讲解后每根柱子都是同一条虚线框，选中那根也分不出来。用 ::after 就永远不会打架。 */
+body.explain [data-explain] { position: relative; }
+/* 高亮**跟着编号走**：只给真正挂了编号的元素画环（applyExplain 会给它们加 .explain-num）。
+ * 若对全部 [data-explain] 画环，趋势图里 28~72 根柱子会各自带一个虚线框 —— 图表就不像原样了，
+ * 而用户要的恰恰是"讲解模式只加编号、不改原来的样子"。 */
+body.explain [data-explain].explain-num::after {
+  content: ''; position: absolute; inset: -1px; border: 1px dashed var(--dsw-alias-brand);
+  border-radius: 4px; pointer-events: none;
+}
+/* 序号是**真实节点**（伪元素点不到）：只有点它才出讲解，点按钮本身照常交互 */
+.exnum {
+  position: absolute; top: -9px; left: -8px; z-index: 7;
+  min-width: 16px; padding: 0 4px; text-align: center; cursor: help; user-select: none;
+  background: var(--dsw-alias-brand); color: #fff; font-size: 10px; line-height: 15px;
+  border-radius: 999px; box-shadow: 0 0 0 1px var(--dsw-alias-bg-layer-1);
+}
+.exnum:hover, .exnum:focus-visible { outline: 2px solid var(--dsw-alias-label-primary); outline-offset: 1px; }
+/* 横向滚动容器里（overflow-y 被算成 hidden）序号会被裁掉 → 放到元素内部。
+ * 注意：柱子本体已经是整列高度（112px），编号放得下，不再需要给柱体加 min-height。 */
+.exnum-in { top: 1px; left: 1px; }
+.explainbar {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 55;
+  width: min(92vw, 620px); text-align: center;
+  background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-brand);
+  border-radius: 999px; padding: 6px 14px; font-size: 12px; box-shadow: var(--ds-shadow);
+}
+
+/* ============================================================================
+ * 卡片内部自适应：容器查询（不是 @media）—— 卡片被挤窄时自己改排布
+ * ==========================================================================*/
+@container (max-width: 520px) {
+  .trendwrap { flex-direction: column; }
+  .axis { display: none; }                          /* 太窄时不画纵轴，省出横向空间 */
+  .card-title .hint { display: none; }
+}
+@container (max-width: 360px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .row-main .tagchip { display: none; }              /* 极窄时只留正文预览与 token */
+}
+
+/* ============================================================================
+ * 真触屏（pointer: coarse）：把可点区域放大到 ≥44px —— 桌面窄窗口不算触屏
+ * ==========================================================================*/
+@media (pointer: coarse) {
+  :root { --ds-touch: 44px; }
+  /* 注意：这里**不再**给 .tbar 设 min-height —— 柱子本体已经是整列高度（112px），
+   * 命中区本来就远超 44px；旧写法写的 `.tbar { min-height: 2px }` 是"外层只放点击区、
+   * 柱子自身保持数据高度"那套结构的遗留，现在结构反过来了（见上面 .tbar 注释）。 */
+  .btn, .btn.sm, .seg, .chipstep, .sw, .catrow, .row-main, .tcell { min-height: 44px; }
+  /* ⚠️ 讲解序号（`.exnum`）是 16×15px 的小圆标，**是真实节点**（只有点它才出讲解）——
+   * 手指根本点不到 ⟹ 手机上就是"点了没反应"（用户 2026-10-02 报的现象之一）。
+   * 做法：粗指针下序号本体放大到 24px，再用透明 ::after 把命中区撑到 ≥44×44；**下方多留**
+   * （序号贴在宿主左上角，上方是上一行的元素，撑上去会被别人挡住）。
+   * 实测（把这两条临时提到全局、用 elementFromPoint 逐像素扫）：命中区 **48 × 44**。
+   * 代价（已知并接受）：命中区会盖住宿主按钮左上角一小块 —— 只在**讲解模式 + 触屏**下发生。 */
+  .exnum { min-width: 24px; line-height: 24px; font-size: 12px; top: -11px; left: -10px; }
+  .exnum::after { content: ''; position: absolute; inset: -8px -12px -20px; }
+  /* ✂ 标记同理（24×16 → 命中区高度 ≥44） */
+  .mark::after { content: ''; position: absolute; inset: -14px -10px; }
+  .actions { gap: 8px; }
+  .field textarea, .field input, .modal input { min-height: 44px; }
+  .trendscroll { padding-bottom: 14px; }
+}
+
+/* 趋势图下方的**选中态状态行**（照参考插件 dsh-context 的 .lc-detail-head）：
+   一行说清"你看的是哪一根柱子、它多大、带没带事件"。 */
+.trenddetail {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
+  margin-top: 8px; padding-top: 7px;
+  border-top: 1px dashed var(--dsw-alias-border-l2);
+  font-size: 12.5px; min-height: 22px;
+}
+.trenddetail b { font-weight: 600; }
+.trenddetail .td-tag {
+  font-size: 11px; border-radius: 4px; padding: 0 5px;
+  background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-secondary);
+}
+.trenddetail .td-time { color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
+.trenddetail .td-metric {
+  font-variant-numeric: tabular-nums; border-radius: 999px; padding: 0 7px; font-size: 11px;
+  background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l2);
+}
+.trenddetail .td-metric.up { color: var(--ds-color-green); border-color: color-mix(in srgb, var(--ds-color-green) 40%, transparent); }
+.trenddetail .td-metric.down { color: var(--ds-color-orange); border-color: color-mix(in srgb, var(--ds-color-orange) 40%, transparent); }
+.trenddetail .td-sep { width: 1px; height: 12px; background: var(--dsw-alias-border-l2); }
+.trenddetail .td-cat { font-size: 11.5px; font-variant-numeric: tabular-nums; }
+
+/* ===== 上下文趋势：照上游 dsh-context 的 trendChart 结构与交互（颜色仍用我们的令牌） ===== */
+/* 虚线网格（上游 .lc-grid）：铺满可视宽度、不挡鼠标 */
+.grid { position: absolute; left: 0; right: 0; top: 0; height: 112px; pointer-events: none; z-index: 0; }
+.grid .gl { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--dsw-alias-border-l2); }
+.grid .gl.zero { border-top-style: solid; border-top-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 45%, transparent); }
+
+/* 轮号格交替底色（上游 TURN_FILLS 的观感）——两格一循环，让"分段"一眼可辨 */
+.tcell.alt { background: var(--dsw-alias-bg-layer-2); }
+.tcell.alt:hover { background: var(--dsw-alias-interactive-bg-hover); }
+
+/* hover 联动（上游 activeTurn：悬停某一轮 → 那一轮的柱子 + 那一格一起亮） */
+.tbar.turn-hover { background: var(--dsw-alias-interactive-bg-hover); }
+.tcell.turn-hover { border-color: var(--dsw-alias-brand); color: var(--dsw-alias-label-primary); }
+
+/* 柱体逐根进入动画（上游 lc-bar-in）：只在切粒度 / 切模式 / 切自适应时播 */
+@keyframes tbar-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.tbar.enter .tbar-fill { transform-origin: 50% 100%; animation: tbar-in .35s cubic-bezier(.4, 0, .2, 1) calc(var(--i, 0) * 15ms) backwards; }
+.tbar.enter.tbar-diverge, .tbar.enter .tbar-diverge { animation: none; }   /* 增量模式两臂各自定位，不叠整体缩放 */
+
+/* ===== 上下文浏览器：标题栏的「对比基线」切换组 + 行上的两个 δ 标记（照参考插件 0.60.0 的结构；颜色用我们的令牌） ===== */
+/* 上游 .lc-gran / .lc-gran-btn / .lc-gran-on：一个成组的小开关 */
+.gran { display: flex; gap: 2px; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; padding: 1px; flex: none; }
+.granbtn {
+  border: 0; background: transparent; color: var(--dsw-alias-label-secondary);
+  font: inherit; font-size: 11px; line-height: 1; padding: 4px 8px; border-radius: 4px; cursor: pointer;
+}
+.granbtn:hover { color: var(--dsw-alias-label-primary); }
+.granbtn.on, .granbtn.on:hover { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); }
+/* 上游 .lc-br-delta / .lc-br-tdelta（数量变动 / token 变动） */
+.delta, .tdelta { font-size: 11px; font-variant-numeric: tabular-nums; border-radius: 4px; padding: 0 4px; }
+.delta.up, .tdelta.up { color: var(--ds-color-green); background: color-mix(in srgb, var(--ds-color-green) 12%, transparent); }
+.delta.down, .tdelta.down { color: var(--ds-color-orange); background: color-mix(in srgb, var(--ds-color-orange) 12%, transparent); }
+.tokensgrp { display: inline-flex; align-items: baseline; gap: 6px; }
+
+/* ===== 上下文体检 V1（`docs/19` §7）：只读报告 + 用户逐项本地决定 =====
+ * 与整页同一套语言（细边框 + 圆角、卡片标题下细虚线在 .card-title 里）；
+ * 颜色一律走主题令牌，深浅两套自动跟随；无 emoji；所有行可折行（窄屏可用）。
+ * 语义提醒一起写进样式注释里，防止后来人把它做成"评分卡"：
+ *   · .dsev 是**级别**（阻断 / 值得看一眼 / 事实说明），不是分数；
+ *   · .dwarn 是"只读 / 已过期"的边界提示，不是警告轰炸；
+ *   · .dunknown 一律表示"读不到"，它**不是 0**。 */
+.diagtop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
+.diagstate { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--dsw-alias-label-secondary); margin: 4px 0 6px; }
+.diagstate > span { border-radius: 999px; padding: 0 7px; border: 1px solid var(--dsw-alias-border-l2); }
+.dunknown { color: var(--dsw-alias-label-caption); border-style: dashed; }
+.dwarn {
+  font-size: 12px; color: var(--dsw-alias-label-primary); margin: 6px 0; padding: 6px 8px;
+  border: 1px solid var(--ds-color-amber); border-radius: 8px;
+  background: color-mix(in srgb, var(--ds-color-amber) 12%, transparent);
+}
+.derror {
+  font-size: 12px; margin: 6px 0; padding: 6px 8px; border: 1px solid var(--ds-color-red); border-radius: 8px;
+  background: color-mix(in srgb, var(--ds-color-red) 10%, transparent);
+}
+.diagmeas { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px; }
+.diagm { display: inline-flex; align-items: baseline; gap: 4px; font-size: 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; padding: 2px 7px; }
+.diagm b { font-weight: 600; color: var(--dsw-alias-label-caption); }
+.diagm i { font-style: normal; font-size: 11px; color: var(--dsw-alias-label-caption); }
+.diaglist { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.diagfind { border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; padding: 6px 8px; }
+.diaghead { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.drule { font-size: 11px; font-weight: 700; color: var(--dsw-alias-label-secondary); border: 1px solid var(--dsw-alias-border-l2); border-radius: 4px; padding: 0 4px; }
+.dsev { font-size: 11px; border-radius: 999px; padding: 0 7px; border: 1px solid var(--dsw-alias-border-l2); }
+.dsev[data-sev="high"] { color: var(--ds-color-red); border-color: var(--ds-color-red); }
+.dsev[data-sev="notice"] { color: var(--ds-color-amber); border-color: var(--ds-color-amber); }
+.dsev[data-sev="info"] { color: var(--dsw-alias-label-caption); }
+.dkind { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.ddec { font-size: 11px; border-radius: 999px; padding: 0 7px; border: 1px dashed var(--dsw-alias-border-l2); color: var(--dsw-alias-label-caption); }
+.ddec[data-dec="trim"] { color: var(--ds-color-amber); border-color: var(--ds-color-amber); }
+.ddec[data-dec="keep"] { color: var(--ds-color-green); border-color: var(--ds-color-green); }
+.ddec[data-dec="overridden"] { color: var(--ds-color-orange); border-color: var(--ds-color-orange); border-style: solid; }
+.devid { list-style: none; margin: 4px 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--dsw-alias-label-caption); }
+.devid code, .dsrc code { font-size: 11px; overflow-wrap: anywhere; }
+.dsrc { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; margin: 2px 0; }
+.dlocmiss { font-size: 11px; color: var(--ds-color-orange); }
+.dbody {
+  margin: 4px 0; padding: 6px 8px; max-height: 220px; overflow: auto; font-size: 12px;
+  white-space: pre-wrap; overflow-wrap: anywhere; background: var(--dsw-alias-bg-layer-3); border-radius: 8px;
+}
+.dacts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.dopt[aria-pressed="true"] {
+  border-color: var(--ds-color-amber); color: var(--ds-color-amber);
+  background: color-mix(in srgb, var(--ds-color-amber) 12%, transparent);
+}
+.diagmore { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+.dcounts { font-size: 12px; color: var(--dsw-alias-label-secondary); border-top: 1px dashed var(--dsw-alias-border-l2); margin-top: 8px; padding-top: 6px; }

@@ -1,0 +1,79 @@
+/*
+ * Tailwind entry: compiles (tsdown.config.ts, @tailwindcss/node) the utilities
+ * carried by the plugin's JSX class lists — box layout, flex/grid, spacing,
+ * sizing, positioning, overflow, the @container responsive variants, and the
+ * pure `:hover`/`:focus` pseudo-state styling (hover/focus/group-hover
+ * variants; Tailwind media-guards hover behind `(hover: hover)`), and the
+ * animations (`animate-*` utilities over the theme tokens below, with
+ * `motion-reduce:animate-none` where the sheets had reduced-motion guards).
+ * The sibling sheets keep everything the variants cannot own here: the
+ * harness's `--dsw-*` color/typography chrome, the JS-state class systems
+ * (the lit/dim/selected markers, several of which double as test anchors and
+ * DOM query hooks), their contextual overrides, and the element transitions —
+ * those follow the harness motion tokens (`--ds-transition-duration`/
+ * `--ds-ease-in-out`, host-overridable) over exact per-element property
+ * lists, where Tailwind's preset durations/easings would freeze the values
+ * and its property bundles would transition more than the design intends.
+ *
+ * Deliberate deviations from a stock Tailwind setup, all for cohabitation
+ * with the harness host page:
+ * - No preflight and no theme import: a reset would re-skin host chrome. The
+ *   palette below is a hand-picked SUBSET declared here (not the default
+ *   theme import) so the plugin's chart/accent colors are the standard
+ *   Tailwind tokens, shared by the sheets, the TS data layer and utilities.
+ * - `--spacing: 4px` instead of 0.25rem: the plugin's spacing values are px
+ *   (4/6/7/14…), and anchoring the scale to px keeps every utility at its
+ *   designed size regardless of the host's root font size.
+ * - Utilities compile UNLAYERED (plain `@tailwind utilities`, no @layer):
+ *   these sheets are injected as unlayered <style> tags today, and a layered
+ *   utility would lose to ANY unlayered host rule — the inverse of the
+ *   cascade the hand-written sheets rely on. The sheet imports FIRST in
+ *   client/index.ts, so the sibling sheets still win same-specificity ties.
+ * - Generic utility class names are safe: dsh styles itself through CSS
+ *   modules (hashed names) and `--ds-*`/`--dsw-*` tokens, so no host rule
+ *   collides with `flex`/`gap-2`/… (the flat `redline-*` namespace stays for the
+ *   plugin's own chrome classes and as test anchors).
+ *
+ * The tailwindcss / @tailwindcss/node / @tailwindcss/oxide devDependencies
+ * are pinned to one exact version (as is lightningcss): the config process
+ * loads this compiler alongside lightningcss's native binding, and two
+ * copies of any native set in that realm break the napi calls.
+ */
+/*
+ * ⚠️ 两个 Tailwind 插件的**共享可变状态**必须清零（Code Review P1-1）：
+ * `--spacing` 与 `--color-*` 原来与参考插件 dsh-context 声明**同名同值**。
+ * 同值今天看不出问题，但任一侧改值，**后注入的那份会改掉对方**（以及可能还有宿主）
+ * 所有 `calc(var(--spacing) * N)` / `var(--color-*)` 的解析值，而且没有任何报错。
+ *
+ * 处置（只动我们自己的包）：
+ *   ① `--spacing` 用 `@theme inline` —— 工具类**直接写出 px 值**（实测 `gap-3{gap:12px}`，
+ *      不再是 `calc(var(--spacing) * N)`），而且产物里**连 `--spacing` 声明都不再出现**
+ *      ⟹ 我们与对方没有任何共享变量（由 `css-closure.mjs` 断言）；
+ *   ② 色板改成 `base.css` 里的普通变量 `--redline-color-*`：
+ *      ⚠️ **不能**放在 `@theme` 里改名 —— Tailwind 的 theme 命名空间是固定的，
+ *      改名后整块**不再发射**（实测过：产物里声明 0 次 ⟹ 颜色全失效）；
+ *   ③ 通用工具类编译后用 `:where(.redline-handoff, .redline-supervisor-dock, .redline-merge-section, .redline-modal-backdrop, .redline-diag)`（零特异性）收缩进我们自己的幸存根
+ *      （见 `tsdown.config.ts`），规则再也匹配不到别人的 DOM；
+ *   ④ `--animate-*` 本来就是我们的前缀，留在 `@theme` 里正常发射。
+ * ⟹ 我们的样式不依赖任何与别人同名的东西；**别人删了/改了自己的样式也影响不到我们**。
+ */
+@theme inline {
+  --spacing: 4px;
+}
+
+/*
+ * 动画令牌（我们自己的前缀 ⟹ 无共享风险，仍走 `@theme`）。
+ * 色板**不在**这里 —— 见 `base.css` 的 `:root`（改名后 Tailwind 不会发射）。
+ */
+@theme static {
+  --animate-redline-stacked-in: redline-stacked-in 0.4s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--redline-i, 0) * 40ms) backwards;
+  --animate-redline-bar-in: redline-bar-in 0.35s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--redline-i, 0) * 15ms) backwards;
+  @keyframes redline-stacked-in { from { transform: scaleX(0); } }
+  @keyframes redline-bar-in { from { transform: scaleY(0); } }
+}
+
+
+/* The client sources — the only place utility class lists appear. */
+@source "../";
+
+@tailwind utilities;

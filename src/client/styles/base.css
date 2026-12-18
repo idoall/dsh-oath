@@ -1,0 +1,108 @@
+/*
+ * 我们的色板：**普通 CSS 变量**，不经过 Tailwind（Code Review P1-1）。
+ * 为什么不用 `@theme`：Tailwind 的 theme 命名空间是**固定**的（`--color-*`），
+ * 一旦改名就整块不发射（实测：产物里声明 0 次 ⟹ 我们所有 `var(--redline-color-*)` 全部失效）。
+ * 放这里则有两条好处：① 名字只属于我们 ⟹ 别的插件改自己的色板影响不到我们；
+ * ② 我们不再声明任何与别人同名的 `--color-*` ⟹ 也不会改掉别人的观感。
+ * 值取自本仓 pin 的 tailwindcss 4.3.3 的 theme.css。
+ * 完整性由 `scripts/css-closure.mjs` 守着：每个 `var(--redline-color-*)` 读取点
+ * 都必须能在我们自己的样式里找到同名声明。
+ */
+:root {
+--redline-color-red-500: oklch(63.7% 0.237 25.331);
+--redline-color-orange-500: oklch(70.5% 0.213 47.604);
+--redline-color-amber-500: oklch(76.9% 0.188 70.08);
+--redline-color-green-500: oklch(72.3% 0.219 149.579);
+--redline-color-teal-500: oklch(70.4% 0.14 182.503);
+--redline-color-blue-500: oklch(62.3% 0.214 259.815);
+--redline-color-indigo-500: oklch(58.5% 0.233 277.117);
+--redline-color-violet-500: oklch(60.6% 0.25 292.717);
+--redline-color-purple-500: oklch(62.7% 0.265 303.9);
+--redline-color-pink-500: oklch(65.6% 0.241 354.308);
+--redline-color-slate-400: oklch(70.4% 0.04 256.788);
+--redline-color-neutral-500: oklch(55.6% 0 none);
+}
+
+/*
+ * 弹窗族令牌（`DESIGN.md` 的「弹窗」面），供幸存的合并弹窗与 `SupervisorDock` 根
+ * （`.redline-modal-card.redline-merge-dialog`、`.redline-supervisor-dock`）解析。
+ *
+ * 分层（已确认的方案 C）：弹窗面退一级、卡片是纸。
+ *   面   = `--dsw-alias-bg-layer-3`（浅色 #f4f4f5 / 深色 #1b1b1c —— 两套主题里都比 layer-1 低一级）
+ *   卡片 = `--dsw-alias-bg-layer-1`（浅色 #fff / 深色 #232324）
+ * 因此**一条规则同时成立在亮暗两套主题**，弹窗里不需要任何投影来分层。
+ */
+/*
+ * ⚠️ 面/卡片/线的四个令牌**不能**写在 `:root`：自定义属性在它被声明的那一层就做 var() 替换，
+ * 写在 `:root` 会把浅色主题的宿主别名固化成字面值，`body[data-ds-dark-theme]` 的覆盖传不进弹窗
+ * （真机验证：加了深色属性，弹窗面仍是 #f4f4f5）。所以它们只挂在下面 2 个幸存作用域根
+ * （合并弹窗与 SupervisorDock 根）自己身上解析；已退役的旧弹窗作用域不再保留。
+ */
+/* 幸存的合并弹窗与 SupervisorDock 根：合并区/合并弹窗底栏在旧面板删除后仍需解析这组令牌 */
+.redline-modal-card.redline-merge-dialog,
+.redline-supervisor-dock {
+  /* 真机实测（2026-12-01）：
+   *   浅色  bg-layer-1/2/3 全是 #fff  ⟹ 拿它们做"退一级的面"在浅色下等于没有；
+   *   深色  layer-3 #353638 比 layer-1 #232324 更亮 ⟹ 方向和"退一级"正好相反。
+   * 所以这两级由我们自己给出，深色走 prefers-color-scheme（宿主深色跟随系统，
+   * 与 `diagnostics.css` 的私有色板同一做法；不用 light-dark()，避免依赖宿主的 color-scheme）。 */
+  --redline-dlg-face: #f4f4f5;
+  --redline-dlg-card: #ffffff;
+  --redline-dlg-line: var(--dsw-alias-border-l1);
+  --redline-dlg-edge: var(--dsw-alias-border-l2);
+}
+
+:root {
+  /* 12px 提示字要过 4.5:1：宿主 label-tertiary 在浅色只有 3.71:1，这里给弹窗自己的两级。
+     深色值走 prefers-color-scheme，与 `diagnostics.css` 的私有色板同一做法。 */
+  --redline-dlg-ink-3: #6b7280;
+
+  /* 主操作的强调色：**插件自带**。宿主的 brand-primary 是单色（浅近黑/深近白），
+     拿它做不出"品牌色主操作"（2026-12-01 用户确认要靛蓝）。只用在两处：
+     主按钮实底，和档位卡被选中的边框/底色/圆点。 */
+  --redline-dlg-accent: #4f46e5;
+  --redline-dlg-accent-ink: #ffffff;
+  --redline-dlg-accent-hover: #4338ca;
+
+  --redline-dlg-font-body: 13.5px;
+  --redline-dlg-font-prose: 13px;
+  --redline-dlg-font-label: 12.5px;
+  --redline-dlg-font-hint: 12px;
+  --redline-dlg-font-title: 16px;
+  --redline-dlg-font-mono: 12px;
+  --redline-dlg-line-height: 1.65;
+
+  --redline-dlg-pad-head: 17px 19px 15px;
+  --redline-dlg-pad-body: 18px 19px 20px;
+  --redline-dlg-pad-x: 19px;
+  --redline-dlg-foot-top: 14px;
+  --redline-dlg-foot-bottom: 14px;
+  --redline-dlg-pad-field: 9px 11px;
+  --redline-dlg-pad-panel: 15px;
+  --redline-dlg-pad-check: 10px 12px;
+  --redline-dlg-pad-tier: 12px 13px;
+  --redline-dlg-ta-pad-y: 20px;
+  --redline-dlg-radius: 9px;
+  --redline-dlg-btn-h: 38px;
+  --redline-dlg-btn-font: 12.5px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --redline-dlg-ink-3: #9ca3af;
+    --redline-dlg-accent: #8b8bf5;
+    --redline-dlg-accent-ink: #16161a;
+    --redline-dlg-accent-hover: #a5a5f7;
+  }
+  .redline-modal-card.redline-merge-dialog,
+  .redline-supervisor-dock {
+    --redline-dlg-face: #1b1b1c;
+    --redline-dlg-card: #232324;
+  }
+}
+
+
+/* 诊断卡等幸存卡片共用的基础外观（令牌之上的一层卡片壳）。 */
+.redline-card { background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.redline-card-title { font-weight: 600; margin-bottom: 10px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.redline-card-title-text { flex: none; white-space: nowrap; }

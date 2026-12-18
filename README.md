@@ -1,57 +1,143 @@
 <h1 align="center">Oath</h1>
 
-<p align="center"><strong>Keep long-running agents true to the goal.</strong></p>
-
-<p align="center">A DeepSeek Harness plugin for supervised long-running work: frozen objectives, deterministic acceptance, scope guardrails, and zero-history session relay.</p>
-
-<p align="center">English | <a href="./README.zh.md">中文</a></p>
+<p align="center"><strong>Keep long-running agents true to the goal.</strong><br>Frozen objectives, deterministic acceptance, scope guardrails, and zero-history session relay for DeepSeek Harness.</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/dsh-oath"><img src="https://img.shields.io/npm/v/dsh-oath?label=npm&color=CB3837" alt="npm version"></a>
+  <a href="https://github.com/idoall/dsh-oath/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT%20AND%20Apache--2.0-0F172A" alt="License"></a>
 </p>
 
-> **Status: initial scaffold.** Published on npm as [dsh-oath](https://www.npmjs.com/package/dsh-oath). This repository currently contains only the installable DSH bundle skeleton. The capabilities below are planned and are not implemented yet.
+<p align="center">English | <a href="https://github.com/idoall/dsh-oath/blob/main/README.zh.md">中文</a></p>
 
-## Why Oath
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#current-status-2026-12-18">Current status</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#boundaries">Boundaries</a> ·
+  <a href="https://github.com/idoall/dsh-oath/blob/main/CHANGELOG.md">Changelog</a>
+</p>
 
-Long-running agent work tends to drift: the original goal fades behind the latest turn, scope grows, and the context window fills. Oath is being built as the contract that survives the whole run — the goal, acceptance criteria, and boundaries stay fixed and checkable, and work can continue in a clean session when the current one is full.
+> A DeepSeek Harness community plugin. It does not modify DSH source or rewrite the source session log.
+>
+> **Source version `0.10.1` — supports DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0-0`<!-- dsh-range:end -->.** Built and regression-tested against <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->; the `0.3.0` prerelease line is supported since `0.10.1`. Node.js `^24.22.3 || >=26.13.1` is required.
 
-## Planned capabilities
+## Features
 
-- **Frozen goals** — freeze the objective, acceptance criteria, and discipline before execution starts.
-- **Deterministic acceptance** — run task probes and acceptance checks outside the model.
-- **Scope guardrails** — keep writes inside the scope declared for each task.
-- **Zero-history session relay** — continue in a clean session with progress, ledgers, and the worktree intact.
-- **Context review** — inspect and migrate context deliberately, with the evidence preserved.
+- **Handoff skill and Action Card.** The runtime skill `context-redline-handoff` turns a goal into a frozen L2 supervised-run package: first task, goal, acceptance criteria, discipline, a four-column task table (id, title, acceptance, required write scope), token-by-token probes without a shell, and a per-row decision table. When the host supports Action Cards, the same answer ends with a native `action-card` block (`action: dsh-context-redline:supervised-handoff`) rendered inline in the conversation: goal, task and probe counts, supervisor/evaluator, executor and visual evidence model rows with reasoning levels, advanced evaluator/executor fallback rows, and switches. **Pre-flight and create** runs read-only `guard.preflight` → `guard.prepare` → `anchor.start` and creates one zero-history L2 conversation; no text is copied, red pre-flight blocks launch, and the recorded `launched` state prevents a second conversation. A one-time scheduled launch ("Start now" or scheduled once) uses the same path. Without Action Cards the JSON is shown as plain text; there is no retired confirmation dialog to replace it.
+- **SupervisorDock.** The single supervisor surface sits above the composer (`conversation.input.dock`, id `redline-supervisor`). It shows run state, block-reason rows, stop copy, `hostGoal`/pause notices, model/effort switches, action errors, completion summary, and the worktree merge/cleanup area. It supports resume/override with double-click confirmation, rollback, long-run **session relay** (`breathe` in the current UI: a clean new commander session for the same `runId`, worktree and `tasks.json`), and executor/evaluator model switching. Write actions respect `mergeActionBus` concurrency and are disabled while a turn is open.
+- **Task acceptance is deterministic.** Six checks decide a task, with no model in the loop: the changed set stays inside the task's declared `scope`; every acceptance item that names an evidence file has one that exists and is non-empty; every configured probe exited 0 — the plugin runs them itself, or carries over the last result on an unchanged workspace instead of re-running; the project smoke command (when the card declares one) passed; the frozen-card hash still matches; and the task really changed something outside `evidence/` — a task declared `kind:'docs'` may only change `.md` files or paths under `evidence/`. A failed check leaves the task `IN_PROGRESS`, writes what is missing to the ledger and appends one navigation message — `notes.md` is a free-form record, not a machine trigger.
+- **Context diagnostics module (decoupled, retained).** The diagnostic card, hook and stylesheet remain in the repository and are fully decoupled from the retired panel and draft table. `diagnostic.read` may additionally return `overriddenKeys` and `turnOpen` (strictly validated; old hosts that omit them still work). The module is preserved with complete tests, but **this round adds no temporary diagnostic UI entry**; it waits for a future independent entry.
+- **Host compatibility shell.** The host keeps the old draft/carrier/supervisor/Action Card/schedule/projection/diagnostic RPCs and `node.read` so an old browser bundle still works; the five panel-preference fields in `host/config.ts` remain for compatibility. No new old-panel UI is registered.
 
-## Current repository contents
+## Current status (2026-12-18)
 
-- `package.json` — the `dsh-oath` bundle manifest.
-- `cordis.patch.yml` — the bundle patch that inserts the Host plugin row.
-- `index.js` — the Host entry point; it registers no runtime behavior yet.
-- `locale/en.json`, `locale/zh.json` — plugin display metadata.
-- `icon.svg` — the original Oath icon.
+**Repository status.** Oath is the new name and repository for the code formerly developed as `dsh-context-redline`; this `dev` branch is seeded from that project's `dev` branch. The package identity and internal `redline` identifiers still use the old name, and the published `dsh-oath` npm package is still the earlier scaffold. Development happens on `dev`; `main` only receives released merges.
+
+The old Context panel is **officially retired**. The top `conversation.view` tab, right-sidebar `sidebar.right.pane.tab`, reply jump `conversation.chat.assistant-actions`, `/redline` slash command and `conversation.input.overlay` popup, the old modal confirmation box, and the five-setting panel settings card were deleted. The client entry now only registers bilingual dictionaries, `makeViewKit`, `SupervisorDock`, and the optional `actionCards` handoff body. The former status-card supervisor abilities moved to `SupervisorDock`. Diagnostics remain decoupled with **no temporary diagnostics entry**; the host compatibility shell remains. Gates guard against regression: `scripts/namespace-contract.mjs` requires all client slot ids to be `redline*` and none of the four retired slots to be registered; `scripts/css-closure.mjs` keeps its core closure checks with an empty old marker whitelist; `scripts/check-release-ready.mjs` recursively scans every `.ts/.tsx` under `src/client` for temporary probes; `scripts/i18n-orphans.mjs` requires zero orphan keys; `scripts/check-docs.mjs` checks current docs and bilingual READMEs. Details are in [docs/26](https://github.com/idoall/dsh-oath/blob/main/docs/26-action-card-first.md).
+
+## Install
+
+This source tree is not yet published as `dsh-oath`: the npm package is still the earlier scaffold, and `package.json` still declares the legacy package identity `dsh-context-redline@0.10.1`. Use the local development flow below until the package rename and first release land.
+
+DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0-0`<!-- dsh-range:end --> (minimum <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->) and Node.js `24.22.3+` (`26.13.1+` for the 26.x line) are required.
+
+Local development:
+
+```sh
+pnpm install
+pnpm run build
+dsh plugin --profile web add "link:$(pwd)"
+```
+
+`pnpm install` builds through the `prepare` hook, so the gitignored `lib/` exists after installing. With a `link:` install pnpm does not run linked-package scripts, so rebuild with `pnpm run build` after source changes. After installing or updating host code, the user restarts `dsh web`.
+
+The current package identity is still `dsh-context-redline`. Uninstall with:
+
+```sh
+dsh plugin --profile web remove dsh-context-redline
+```
+
+Uninstalling does not automatically delete local drafts and operation ledgers under `$DSH_HOME/dsh-context-redline/`.
+
+## Usage
+
+1. **Give the goal.** State the outcome, hard constraints and completion signal.
+2. **Emit a card.** Say “use the context-redline-handoff skill”. It gathers read-only evidence, asks undecided questions with recommended answers, and returns the four-field template plus the task table, probes and decision table. When the host supports Action Cards the answer includes the inline handoff card.
+3. **Review the card.** Pick executor/evaluator models, effort levels and fallbacks; enable visual evidence with a multimodal witness if needed. `danger-full-access` is ticked by default; the isolated-worktree switch is pre-ticked for git repositories and can be turned off. Strict mode is read-only and decided by the host from the card shape (carry-in, two or more tasks, or an isolated worktree enforce it).
+4. **Pre-flight and create.** The card auto-preflights and offers **Pre-flight only** and **Pre-flight and create**; red items disable launch, yellow items warn, and a failed or unreadable pre-flight is fail-closed. The same action can be scheduled once for a future date/time.
+5. **Run and watch.** The plugin runs probes and the six deterministic acceptance checks; the model judges only at milestones and final acceptance. Watch and intervene from the **SupervisorDock** above the composer.
+6. **Finish.** When all tasks are `DONE` and the run is `completed`, SupervisorDock shows the completion summary and merge confirmation. Choose a target branch, preview, and confirm a local `--no-ff` merge (never `push` or tag). Rebuild `lib/` in the main checkout when prompted; the user restarts `dsh web`. An explicitly cleaned merged run uses SupervisorDock's gated cleanup action.
+7. L2 is the product path. L0/L1 host capabilities remain for compatibility and historical ledgers; **there is no new UI entry for L0 migration or the old rules card** after the panel retirement.
+
+See the [user guide](https://github.com/idoall/dsh-oath/blob/main/docs/12-user-guide.md) for SupervisorDock operations, pre-flight, worktree/merge details, and diagnostics rules.
+
+## SupervisorDock
+
+SupervisorDock is the only supervisor surface; it sits above the composer, collapses to a bar while running, and auto-expands once on completion, block or exception. It renders host summary fields without duplicating judgments:
+
+- **Block reasons:** `supervisorControls.tsx` renders the six categories (`infra-timeout`, `infra-quota`, `evidence-gap`, `drift-detected`, `scope-violation`, `human-gate`) with suggested actions and bound buttons; unknown categories show generic copy without guessing a button.
+- **Stop and recovery:** stop copy comes verbatim from the host; resume/override and rollback require two clicks; review blocks offer rollback-and-reopen and an explicit override for the current round. Actions are disabled while a turn is open (`redline/turn-open`) and failures keep the host reason visible in the error area.
+- **Models and session relay (`breathe` in the current UI):** switch executor/evaluator models from the suggested rows; session relay opens a clean zero-history commander session for the same run (double-click confirmation, idempotent retry, rollback on failure).
+- **hostGoal, completion and merge:** host goal pauses/stops are surfaced with a resume action; once completed, the completion summary lists wall-clock time and token totals for the main and recursive subagent sessions (unreadable sessions are marked, never counted as zero). The embedded `WorktreeMergeArea` handles preview, merge, conflict/dirty/token-expiry errors, cleanup gates, and the post-merge `lib/` rebuild reminder.
+- **Concurrency:** every write action checks `mergeActionBus` and takes an owner token; late responses are dropped, and arming state is cleared on expand, collapse, poll and session switch.
+
+## Context diagnostics
+
+The read-only **Context Diagnostics V1** module is retained and decoupled from the retired panel, draft table and `readTurnState`. Its card and hook consume `diagnostic.read` (`report` + `decisions`, optionally `overriddenKeys` / `turnOpen`); unaccepted suggestions never change delivery, only explicit trim/keep/dismiss writes a plugin-local decision, and the final confirmed text remains the only delivery authority. `onLocate` is optional — when absent, locating reads full text by identity instead of failing; the trim confirmation box matches both `findingId` and `key` so findings sharing a source never cross-confirm. **This round has no temporary diagnostic entry registered**; the module and its tests remain ready for a future independent host entry. See the [diagnostics contract](https://github.com/idoall/dsh-oath/blob/main/docs/19-context-diagnostics-v1.md).
+
+## Boundaries
+
+- Never rewrites or deletes source history.
+- System prompts and tool schemas come from the target preset; migrated prose never pretends to alter those layers.
+- Supervised L2 runs keep the source session's preset. On DSH <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->, `ptc` sessions are supervised directly (nested `tools.*` calls are guarded; destructive git commands refused; turn-end git diff scope check rejects out-of-scope writes).
+- Strict mode is decided by the host from the card shape, never by a switch the human sets; the card only displays the verdict.
+- L1 is compatibility-only: it accepts old rule cards and guards only goal self-modification; it is not a new-run path.
+- Diagnostics: read-side-effect free; no model or embedding calls; no automatic trimming; no health score or billing-savings promise; unknown is never zero.
+- Merge is local-only (`--no-ff`, never `push`/`tag`/`checkout`/`reset`/`clean`/`branch -D`/`worktree remove`); explicit cleanup is user-triggered and gated; the plugin never deletes a profile or built `lib/`.
+- Subagent guards block ledger writes and destructive git commands; shell redirection writes to the ledger remain a discipline/review boundary, not a shell sandbox.
+
+## Images and attachments
+
+- Mixed text/image messages migrate all text and report omitted images; pure-image messages do not create fabricated empty paragraphs.
+- Image identities remain in the source fingerprint, so changes invalidate confirmation.
+- Image binaries, files, file refs, and generic attachments are not migrated yet; unknown media refuses instead of disappearing silently.
 
 ## Development
 
-Requires Node.js `^24.22.3 || >=26.13.1` and DeepSeek Harness `^0.3.0-rc.3`.
-
 ```sh
-node --check index.js
+pnpm install
+pnpm run typecheck
+pnpm run lint
+pnpm run test
+./node_modules/.bin/vitest run
+pnpm run verify
+node scripts/release-check.mjs
+pnpm pack --dry-run
 ```
 
-## Releasing
+Development happens on the `dev` branch. `main` is the release branch and only receives merges of released versions; do not publish from `dev`.
 
-1. Bump `version` in `package.json` and push to `main`.
-2. Run the [`publish` workflow](.github/workflows/publish.yml), for example:
+The plugin owns `lib/` built by tsdown; do not delete built artifacts from scripts. See [AGENTS.md](https://github.com/idoall/dsh-oath/blob/main/AGENTS.md) for maintenance rules and mandatory verification.
 
-   ```sh
-   gh workflow run publish.yml --ref main
-   ```
+## Documentation
 
-The workflow uses npm trusted publishing through GitHub Actions OIDC; no
-long-lived `NPM_TOKEN` is stored in the repository.
+**Implemented in this source tree:** Action Card handoff, SupervisorDock supervision, deterministic L2 runs, local worktree merge/cleanup, and the decoupled diagnostics module (retained with **no temporary diagnostics entry**). The latest guard/worktree upgrades have automated tests but have not been released under `dsh-oath`; manual visual acceptance has not happened.
+
+**Not implemented** (out of scope): AI reconstruction, semantic deduplication, history search, automatic trimming, and any model-facing diagnostics tool.
+
+- [User guide](https://github.com/idoall/dsh-oath/blob/main/docs/12-user-guide.md)
+- [Context migration contract](https://github.com/idoall/dsh-oath/blob/main/docs/13-context-migration.md)
+- [System prompt and injection boundaries](https://github.com/idoall/dsh-oath/blob/main/docs/14-system-prompt-and-injection.md)
+- [Carrier lifecycle](https://github.com/idoall/dsh-oath/blob/main/docs/15-carrier-lifecycle.md)
+- [Goal guard](https://github.com/idoall/dsh-oath/blob/main/docs/16-goal-guard.md)
+- [Goal supervisor design](https://github.com/idoall/dsh-oath/blob/main/docs/17-goal-supervisor-design.md)
+- [Context Diagnostics V1 contract](https://github.com/idoall/dsh-oath/blob/main/docs/19-context-diagnostics-v1.md)
+- [Action Card first and panel retirement record](https://github.com/idoall/dsh-oath/blob/main/docs/26-action-card-first.md)
+- [Rule enforcement table](https://github.com/idoall/dsh-oath/blob/main/docs/27-rule-enforcement-table.md)
+- [Preflight exam](https://github.com/idoall/dsh-oath/blob/main/docs/30-preflight-exam.md)
+- [Upstream provenance and modifications](https://github.com/idoall/dsh-oath/blob/main/UPSTREAM.md)
 
 ## License
 
-[MIT](./LICENSE)
+Original work is MIT; portions copied from `dsh-context` remain Apache-2.0. See [LICENSE](https://github.com/idoall/dsh-oath/blob/main/LICENSE), [LICENSE-Apache-2.0](https://github.com/idoall/dsh-oath/blob/main/LICENSE-Apache-2.0), [NOTICE](https://github.com/idoall/dsh-oath/blob/main/NOTICE), and [UPSTREAM.md](https://github.com/idoall/dsh-oath/blob/main/UPSTREAM.md). This is an independent fork and is not endorsed by the upstream author.
