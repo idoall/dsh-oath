@@ -163,11 +163,11 @@ describe('U18 · 负例与红线', () => {
 
     // The two dictionaries document one product: both languages must carry the
     // handoff copy, and it must say the run/worktree survive.
-    assert.ok((DICT_ZH['supervisor.breathe'] ?? '').includes('换气'))
+  assert.ok((DICT_ZH['supervisor.breathe'] ?? '').includes('会话接力'))
     assert.match(DICT_ZH['supervisor.breatheArmed'] ?? '', /runId/)
     assert.match(DICT_ZH['supervisor.breatheArmed'] ?? '', /工作树/)
     assert.match(DICT_EN['supervisor.breatheArmed'] ?? '', /same run/)
-    assert.equal(DICT_ZH['supervisor.breatheFailed'], '换气失败')
+  assert.equal(DICT_ZH['supervisor.breatheFailed'], '会话接力失败')
   })
 
   test('换气入口只在可交接的运行上出现：L1/失败/阻塞/工作树缺失都不给按钮', () => {

@@ -983,7 +983,7 @@ export const startCarrier: RedlineOpHandler = async ({ ctx, call }) => {
 export const readCapacity: RedlineOpHandler = ({ ctx }) =>
   Promise.resolve(redlineOk(capacityFromService(ctx.get('agentTeams'))))
 
-// ── G3 · 主会话无痛换气（long-run session handoff）─────────────────────────
+// ── G3 · 主会话会话接力（long-run session relay）───────────────────────────
 //
 // A supervised L2 conversation eventually fills its context window. A long run
 // is better served by a clean command session that continues the SAME run:
@@ -1019,7 +1019,7 @@ export function breathePointerText(input: {
     ? '当前任务：无（全部 DONE 或已阻塞）'
     : `当前任务：${input.currentTaskId}${input.currentTitle === undefined ? '' : ` | ${input.currentTitle}`}`
   return [
-    '【督导换气 · 冷启三步】',
+    '【督导会话接力 · 冷启三步】',
     `runId：${input.runId}${input.worktreePath === undefined ? '' : `；工作树：${input.worktreePath}`}`,
     `进度：${input.done}/${input.total}；${current}`,
     '旧的指挥会话已解绑；台账、已 DONE 的任务与检查点全部保留，不要新建第二个 worktree。',
@@ -1089,7 +1089,7 @@ async function pauseGoalOf(ctx: Context, agent: unknown): Promise<void> {
   }
   try {
     if (view.phase !== 'paused' && typeof goals?.block === 'function') {
-      await goals.block(agent, ref, { code: 'SESSION_BREATHED', message: '会话已换气到新的指挥会话' })
+      await goals.block(agent, ref, { code: 'SESSION_BREATHED', message: '会话已交接到新的指挥会话' })
     }
   } catch {
     /* the new session already owns the run; a stale goal must not fail the op */
@@ -1124,7 +1124,7 @@ export async function breatheSupervisorRun(deps: BreatheRunDeps): Promise<Redlin
   const owner = await ownershipGate(store, sessionId)
   if (owner !== null) return owner
   if (state.status !== 'active' || state.goalBlocked !== undefined) {
-    return fail(REDLINE_ERROR.badRequest, '只有进行中的督导运行可以换气')
+    return fail(REDLINE_ERROR.badRequest, '只有进行中的督导运行可以做会话接力')
   }
   const config = confirmedConfigOf(ctx, agent)
   if (config === null) return fail(REDLINE_ERROR.internal, 'source session configuration is incomplete')
@@ -1162,7 +1162,7 @@ export async function breatheSupervisorRun(deps: BreatheRunDeps): Promise<Redlin
     cwd: runCwd,
     ...(headerCwd === runCwd ? {} : { projectCwd: headerCwd }),
     workspaceId: source.source.workspaceId,
-    title: `换气 · ${runId}`,
+    title: `会话接力 · ${runId}`,
     agentPreset: supervised.config.agentPreset,
     agentOptions: {
       provider: supervised.config.provider,
@@ -1199,11 +1199,11 @@ export async function breatheSupervisorRun(deps: BreatheRunDeps): Promise<Redlin
     started = await control.start(request)
   } catch (error) {
     await restoreBinding()
-    return fail(REDLINE_ERROR.internal, `breathe session creation failed: ${messageOf(error)}`)
+    return fail(REDLINE_ERROR.internal, `session relay creation failed: ${messageOf(error)}`)
   }
   if (!started.ok) {
     await restoreBinding()
-    return fail(REDLINE_ERROR.internal, `breathe session creation held: ${started.cause ?? 'unknown'}`)
+    return fail(REDLINE_ERROR.internal, `session relay creation held: ${started.cause ?? 'unknown'}`)
   }
   // The binding is the whole handoff: write it even on a host whose attach would
   // have skipped `updateMeta`, and never touch `tasks.json`.
@@ -1223,7 +1223,7 @@ export async function breatheSupervisorRun(deps: BreatheRunDeps): Promise<Redlin
   return redlineOk({ sessionId: targetId, runId, reused: false })
 }
 
-/** `guard.breathe`:换气到一个干净的新指挥会话，保留 runId、工作树与台账。 */
+/** `guard.breathe`: 会话接力到一个干净的新指挥会话，保留 runId、工作树与台账。 */
 export const breatheSupervisor: RedlineOpHandler = async ({ ctx, call }) => {
   const sessionId = sessionIdOf(call)
   if (sessionId === null) return fail(REDLINE_ERROR.badRequest)

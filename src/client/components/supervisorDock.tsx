@@ -125,7 +125,7 @@ export interface SupervisorDockDeps {
     sessionId: string,
     runId: string,
   ) => Promise<RedlineResult<SupervisorStatusSummary | null>>
-  /** WP2：模型切换、换气、评估模型目录与换气后的会话跳转。 */
+  /** WP2：模型切换、会话接力、评估模型目录与会话接力后的会话跳转。 */
   readonly switchSupervisor?: (
     sessionId: string,
     input: SupervisorSwitchInput,
@@ -182,7 +182,7 @@ export function makeSupervisorDock(
     const catalogGenRef = useRef(0)
     const catalogOwnerKeyRef = useRef<string | null>(null)
     const prevAutoExpandRef = useRef<boolean | null>(null)
-    // 回退、人工放行与换气共用互斥确认态：任一写动作开始/完成或快照切换都一起清零。
+    // 回退、人工放行与会话接力共用互斥确认态：任一写动作开始/完成或快照切换都一起清零。
     const [overrideArmed, setOverrideArmed] = useState(false)
     const [rollbackArmed, setRollbackArmed] = useState(false)
     const [breatheArmed, setBreatheArmed] = useState(false)
@@ -211,7 +211,7 @@ export function makeSupervisorDock(
       }
     }, [])
 
-    /** 放行、回退与换气共用一组互斥确认态：任何写动作开始/完成或快照切换都一起清零。 */
+    /** 放行、回退与会话接力共用一组互斥确认态：任何写动作开始/完成或快照切换都一起清零。 */
     const resetArmed = useCallback((): void => {
       setOverrideArmed(false)
       setRollbackArmed(false)
@@ -303,7 +303,7 @@ export function makeSupervisorDock(
     ), [t])
 
     /**
-     * Dock 的督导写动作（继续/放行/回退/换气/切模型）共用 token 化派发：入口同步复查共享
+     * Dock 的督导写动作（继续/放行/回退/会话接力/切模型）共用 token 化派发：入口同步复查共享
      * 写锁（不只依赖 disabled），请求自身 finally 按 owner token 结算；旧会话/
      * 旧 run 的迟到 finally 由总线代次校验拒绝（r8 P2-2）。
      */
@@ -348,7 +348,7 @@ export function makeSupervisorDock(
         if (!claimSummaryObservation(ownerSession, observation)) return
         pollGenRef.current += 1
         resetArmed()
-        // onAnswer 内的异常（如换气成功后的会话跳转抛错）也必须被捕获并显示为动作错误；
+        // onAnswer 内的异常（如会话接力成功后的会话跳转抛错）也必须被捕获并显示为动作错误；
         // 不把异常吞成成功，也不在 onRejected 重复结算/重复报错。
         try {
           onAnswer(answer, observation)
@@ -949,7 +949,7 @@ export function makeSupervisorDock(
         genericRecoveryRow,
         fallbackSwitchRow,
         genericRollbackRow,
-        // 长跑换气：只对进行中的 L2 运行开放；两次点击确认，成功后跳到新会话。
+        // 长跑会话接力：只对进行中的 L2 运行开放；两次点击确认，成功后跳到新会话。
         canBreatheSupervisor(summary, l1Card)
           ? h('div', { className: 'redline-guard-actions' },
             h(SupervisorBreatheButton, {

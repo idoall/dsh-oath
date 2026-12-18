@@ -953,7 +953,7 @@ F28b 是改写，不增条数）。
 - **客户端入口只剩四件事**（`src/client/index.ts`）：
   1. 双语词典注册（locale 命名空间 `dsh-oath`，`DICT_ZH` / `DICT_EN`）；
   2. `makeViewKit` 共享视图工具；
-  3. `SupervisorDock` 挂载在 `conversation.input.dock`（id `redline-supervisor`）——承接原状态卡的督导能力：阻塞原因行、执行/评估模型切换、长跑换气、通用继续与回退、`hostGoal` / 暂停与恢复提示、动作失败错误提示、任务完成汇总与完工合并确认；
+  3. `SupervisorDock` 挂载在 `conversation.input.dock`（id `redline-supervisor`）——承接原状态卡的督导能力：阻塞原因行、执行/评估模型切换、长跑会话接力、通用继续与回退、`hostGoal` / 暂停与恢复提示、动作失败错误提示、任务完成汇总与完工合并确认；
   4. 可选的 `actionCards` 注入：`makeHandoffActionCard` 注册督导交接卡片（`SUPERVISED_HANDOFF_ACTION`），对话内可直接预检并创建 L2 会话。
 - **已删除的入口与实现**：顶部 `conversation.view` tab、右侧栏 `sidebar.right.pane.tab`、回复跳转 `conversation.chat.assistant-actions`、`/redline` 斜杠命令与 `conversation.input.overlay` 浮层、旧弹窗确认框、5 项面板偏好设置卡（`settingsCard` / `settings` / `settingsJump`）、旧面板组件/控制器/样式表。入口不再含任何旧 slot 或设置卡注册；`tests/client/index.spec.ts` 与 `scripts/namespace-contract.mjs` 都有负向防回流守卫。
 - **诊断模块解耦保留**：`src/client/redlineDiagnostics.ts`、`src/client/components/diagnostics.tsx`、`src/client/styles/diagnostics.css` 与宿主诊断模块保留；诊断卡/Hook 不再依赖 `DraftTable` / `useRedlineDrafts` / `readTurnState` 或旧面板，`diagnostic.read` 可选返回 `overriddenKeys` / `turnOpen`。**本轮不新建临时诊断 UI 入口**，诊断卡等待后续独立入口挂载；详见 [docs/19](<19-context-diagnostics-v1.md>)。

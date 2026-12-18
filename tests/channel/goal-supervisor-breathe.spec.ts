@@ -232,7 +232,7 @@ describe('goal-supervisor breathe (G3)', () => {
     const meta = JSON.parse(await readFile(join(h.store.root, 'run.json'), 'utf8')) as { sessionId?: string }
     assert.equal(meta.sessionId, value.sessionId, 'the binding is written to run.json')
     // The first message is the cold-start pointer, and the frozen card travels.
-    assert.match(request.promptText, /【督导换气 · 冷启三步】/)
+    assert.match(request.promptText, /【督导会话接力 · 冷启三步】/)
     assert.match(request.promptText, /① 读 /)
     assert.match(request.runtimeAnchor ?? '', /目标：把长跑做完/)
     // Ledger bytes are untouched: DONE rows, checkpoint refs and T2's state survive.

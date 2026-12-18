@@ -65,7 +65,7 @@ function apply(ctx: ClientCtx): void {
   const openPath = openFileVia(ctx)
   const SupervisorDock = makeSupervisorDock(kit, {
     ...(openPath === undefined ? {} : { openPath }),
-    // WP2：换气成功后跳到新会话（旧状态卡独有能力的 Dock 承接）。
+    // WP2：会话接力成功后跳到新会话（旧状态卡独有能力的 Dock 承接）。
     openSession: (sessionId) => { openSessionVia(ctx, sessionId) },
   })
   ctx.slots.inject('conversation.input.dock', () => {

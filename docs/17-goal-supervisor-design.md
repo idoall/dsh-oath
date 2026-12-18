@@ -230,7 +230,7 @@
 | 子代理被销毁 | `subagentDisposed`（`true`，或未来直接给条数） | 一条警告：「有 N 个子代理被销毁，它们的会话已结束；台账里有调用栈」。宿主今天只知道「有」，此时不编造 N。 |
 
 - 渲染点：会话输入框上方的 SupervisorDock（`supervisorDock.tsx`）通过 `supervisorStop.tsx` 渲染停机与异常；旧面板状态卡已于 2026-12-18 下线，不再有第二个渲染点。
-- **SupervisorDock 是唯一督导操作面**：承载阻塞原因行（`supervisorControls.tsx` 的 `SupervisorBlockRow`）、执行/评估模型切换、长跑换气、通用继续与回退、`hostGoal` / 暂停与恢复提示、动作失败错误提示；并复用 `SupervisorCompletionSummaryView`、`WorktreeMergeArea` 展示任务完成汇总与完工合并确认。Dock 的动作入口服从 `mergeActionBus` 并发互斥与武装态清零，旧面板独有能力按 WP2 等价迁入。
+  - **SupervisorDock 是唯一督导操作面**：承载阻塞原因行（`supervisorControls.tsx` 的 `SupervisorBlockRow`）、执行/评估模型切换、长跑会话接力、通用继续与回退、`hostGoal` / 暂停与恢复提示、动作失败错误提示；并复用 `SupervisorCompletionSummaryView`、`WorktreeMergeArea` 展示任务完成汇总与完工合并确认。Dock 的动作入口服从 `mergeActionBus` 并发互斥与武装态清零，旧面板独有能力按 WP2 等价迁入。
 - 这三种事实出现时 dock 自动展开一次；用户手动收起后不再抢焦点。
 - **审阅停机的人话原因与人工选择**：里程碑 / 最终验收未通过时，宿主摘要额外带一个可选 `blockingReview`（轮次、本批任务、审阅人写下的 functional / process 发现、报告路径），从那次运行的审阅报告裁决段读取；`reviewBlockedCopyOf` 同时把 functional 缺陷的标题写进停机文案，不再只说「见 review/round-1.md」。会话输入框上方的停机卡片直接用这些发现说明「为什么没有通过」（不再显示「停在尚未开始的 T4」），并把两项人工选择放在卡片里：**回退并重开任务**（`guard.rollback`，重开最近完成的任务并修复）与**人工放行本轮**（`guard.continue` 带 `overrideMilestone: true`，跳过本次验收继续后面的任务）。两项都需要两次点击确认，执行中禁用，失败时保留宿主原因；未加载会话或本轮回合未结束时禁用并说明。非审阅停机（熔断、任务阻塞等）不显示这两个选择。旧宿主没有 `blockingReview` 时退回宿主 `StopCopy` 文案，但审阅阻塞仍给出这两个按钮；旧台账的摘要键集只在确实停在审阅闸门时增加。
 - 旧摘要没有这些键 = 这三块都不画，卡片保持原历史渲染（`phase` 缺失时绝不按 `status` 猜「已停止」）。
