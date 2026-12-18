@@ -10,3 +10,9 @@ coverage/
 .pnpm-store/
 .npm-cache/
 .npmrc.local
+
+# Test fixtures intentionally model installed profile packages, not dependencies.
+!tests/host/fixtures/version/homes/*/profiles/node_modules/
+!tests/host/fixtures/version/homes/*/profiles/node_modules/@deepseek-ai/
+!tests/host/fixtures/version/homes/*/profiles/node_modules/@deepseek-ai/*/
+!tests/host/fixtures/version/homes/*/profiles/node_modules/@deepseek-ai/*/package.json
