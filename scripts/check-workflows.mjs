@@ -58,9 +58,9 @@ if (/^\s*-\s+run:\s+\.\/node_modules\/\.bin\/vitest run\s*$/m.test(ci)) {
 if (!/concurrency:[\s\S]*cancel-in-progress:\s*true/.test(ci)) problems.push('CI must cancel superseded runs')
 
 const publishRequired = [
-  'workflow_dispatch:',
+  "tags: ['v*']",
   'id-token: write',
-  "github.ref != 'refs/heads/main'",
+  'Require tag to match package.json',
   'pnpm install --frozen-lockfile',
   'pnpm run verify',
   'pnpm pack --dry-run',

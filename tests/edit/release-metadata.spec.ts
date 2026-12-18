@@ -60,11 +60,12 @@ describe('release metadata stays synchronized', () => {
     assert.equal(changelog.split('Unreleased').length - 1, unreleasedHeadings.length)
   })
 
-  test('npm publication is manual, main-only, and uses trusted publishing', () => {
+  test('npm publication is tag-driven and uses trusted publishing', () => {
     const publish = read('.github/workflows/publish.yml')
-    assert.match(publish, /^\s*workflow_dispatch:\s*$/m)
+    assert.match(publish, /^\s*push:\s*$/m)
+    assert.match(publish, /^\s*tags: \['v\*'\]\s*$/m)
     assert.match(publish, /^\s*id-token: write\s*$/m)
-    assert.match(publish, /github\.ref != 'refs\/heads\/main'/)
+    assert.match(publish, /Require tag to match package\.json/)
     assert.match(publish, /pnpm run verify/)
     assert.match(publish, /npm publish --access public/)
     assert.doesNotMatch(publish, /NPM_TOKEN\s*:|NODE_AUTH_TOKEN\s*:/)

@@ -1,7 +1,8 @@
 name: publish
 
 on:
-  workflow_dispatch:
+  push:
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -26,11 +27,14 @@ jobs:
             sudo apt-get install -y ripgrep
           fi
 
-      - name: Require main branch
-        if: github.ref != 'refs/heads/main'
+      - name: Require tag to match package.json
         run: |
-          echo "Publish from main only (got $GITHUB_REF)." >&2
-          exit 1
+          version="$(node -p "require('./package.json').version")"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$tag" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $version" >&2
+            exit 1
+          fi
 
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
         with:
@@ -50,4 +54,11 @@ jobs:
           pnpm pack --dry-run
 
       - name: Publish to npm
-        run: npm publish --access public
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          published="$(npm view "dsh-oath@$version" version 2>/dev/null || true)"
+          if [ "$published" = "$version" ]; then
+            echo "dsh-oath@$version is already published; leaving npm unchanged."
+            exit 0
+          fi
+          npm publish --access public
