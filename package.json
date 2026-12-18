@@ -1,6 +1,6 @@
 {
   "name": "dsh-oath",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "description": "Oath 守约 — keep long-running agents true to the goal: frozen objectives, deterministic acceptance, scope guardrails, and zero-history session relay. Independent fork of dsh-context (Apache-2.0 portions; provenance in UPSTREAM.md).",
   "icon": "icon.svg",
   "repository": {

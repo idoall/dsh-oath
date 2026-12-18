@@ -22,7 +22,7 @@
 
 > A DeepSeek Harness community plugin. It does not modify DSH source or rewrite the source session log.
 >
-> **Source version `0.10.1` — supports DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0-0`<!-- dsh-range:end -->.** Built and regression-tested against <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->; the `0.3.0` prerelease line is supported since `0.10.1`. Node.js `^24.22.3 || >=26.13.1` is required.
+> **Source version `0.10.2` — supports DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0-0`<!-- dsh-range:end -->.** Built and regression-tested against <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->; the `0.3.0` prerelease line is supported since `0.10.1`. Node.js `^24.22.3 || >=26.13.1` is required.
 
 ## Why Oath
 
@@ -73,13 +73,13 @@ The screenshots below show the real Oath UI in the Chinese locale with example s
 
 ## Current status (2026-12-18)
 
-**Repository status.** Oath is the new name and repository for the plugin formerly published as `dsh-context-redline`. The package, bundle, locale, action and skill identities now use `dsh-oath`; some internal `redline` identifiers remain for compatibility. The published `dsh-oath` npm package is currently `0.10.1`. Development happens on `dev`; `main` only receives released merges.
+**Repository status.** Oath is the new name and repository for the plugin formerly published as `dsh-context-redline`. The package, bundle, locale, action and skill identities now use `dsh-oath`; some internal `redline` identifiers remain for compatibility. The published `dsh-oath` npm package is currently `0.10.2`. Development happens on `dev`; `main` only receives released merges.
 
 The old Context panel is **officially retired**. The top `conversation.view` tab, right-sidebar `sidebar.right.pane.tab`, reply jump `conversation.chat.assistant-actions`, `/redline` slash command and `conversation.input.overlay` popup, the old modal confirmation box, and the five-setting panel settings card were deleted. The client entry now only registers bilingual dictionaries, `makeViewKit`, `SupervisorDock`, and the optional `actionCards` handoff body. The former status-card supervisor abilities moved to `SupervisorDock`. Diagnostics remain decoupled with **no temporary diagnostics entry**; the host compatibility shell remains. Gates guard against regression: `scripts/namespace-contract.mjs` requires all client slot ids to be `redline*` and none of the four retired slots to be registered; `scripts/css-closure.mjs` keeps its core closure checks with an empty old marker whitelist; `scripts/check-release-ready.mjs` recursively scans every `.ts/.tsx` under `src/client` for temporary probes; `scripts/i18n-orphans.mjs` requires zero orphan keys; `scripts/check-docs.mjs` checks current docs and bilingual READMEs. Details are in [docs/26](https://github.com/idoall/dsh-oath/blob/main/docs/26-action-card-first.md).
 
 ## Install
 
-The released package is available from npm: `dsh plugin --profile web add dsh-oath@0.10.1` (or `dsh plugin --profile web add dsh-oath` to install the latest release). For local development, use the flow below.
+The released package is available from npm: `dsh plugin --profile web add dsh-oath@0.10.2` (or `dsh plugin --profile web add dsh-oath` to install the latest release). For local development, use the flow below.
 
 DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0-0`<!-- dsh-range:end --> (minimum <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->) and Node.js `24.22.3+` (`26.13.1+` for the 26.x line) are required.
 
