@@ -8,3 +8,5 @@ coverage/
 *.log
 .dsh-code-index/
 .pnpm-store/
+.npm-cache/
+.npmrc.local

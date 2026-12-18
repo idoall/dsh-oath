@@ -36,7 +36,7 @@ Requires Node.js `^24.22.3 || >=26.13.1` and DeepSeek Harness `^0.3.0-rc.3`.
 node --check index.js
 ```
 
-The package is marked `private` until the first release is ready.
+The package is configured for public release to npm as `dsh-oath` from the GitHub Actions `publish` workflow.
 
 ## License
 

@@ -1,9 +1,11 @@
 {
   "name": "dsh-oath",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.0.1",
   "description": "Oath — keep long-running agents true to the goal: frozen objectives, deterministic acceptance, scope guardrails, and zero-history session relay.",
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "repository": {
     "type": "git",
@@ -33,7 +35,8 @@
     "LICENSE"
   ],
   "scripts": {
-    "check": "node --check index.js"
+    "check": "node --check index.js",
+    "prepublishOnly": "npm run check"
   },
   "keywords": [
     "deepseek-harness",

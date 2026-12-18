@@ -36,7 +36,7 @@
 node --check index.js
 ```
 
-首次发布前，包清单保持 `private`。
+包已配置为通过 GitHub Actions 的 `publish` 工作流公开发布到 npm（`dsh-oath`）。
 
 ## 许可证
 

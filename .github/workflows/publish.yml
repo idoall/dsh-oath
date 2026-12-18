@@ -1,0 +1,36 @@
+name: publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require main branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "Publish from main only (got $GITHUB_REF)." >&2
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org/"
+
+      - name: Use npm CLI with trusted publishing support
+        run: npm install --global npm@latest
+
+      - name: Verify the package
+        run: |
+          npm run check
+          npm pack --dry-run
+
+      - name: Publish to npm
+        run: npm publish --access public
