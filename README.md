@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="#features">Features</a> ·
+  <a href="#screenshots">Screenshots</a> ·
   <a href="#current-status-2026-12-18">Current status</a> ·
   <a href="#install">Install</a> ·
   <a href="#usage">Usage</a> ·
@@ -21,6 +22,22 @@
 > A DeepSeek Harness community plugin. It does not modify DSH source or rewrite the source session log.
 >
 > **Source version `0.10.1` — supports DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0-0`<!-- dsh-range:end -->.** Built and regression-tested against <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->; the `0.3.0` prerelease line is supported since `0.10.1`. Node.js `^24.22.3 || >=26.13.1` is required.
+
+## Screenshots
+
+The screenshots below show the real Oath UI with example session data.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/idoall/dsh-oath/main/assets/screenshots/handoff-action-card.png" alt="Oath handoff Action Card in the conversation" width="760">
+</p>
+
+**Handoff Action Card.** `oath-handoff` ends its answer with a native card in the conversation: the frozen goal, task and probe counts, supervisor/evaluator and executor model rows, visual-evidence model row, switches, cost estimate and the **Pre-flight and create** action. The card shows the static pre-flight state up front; red pre-flight items disable creation so no run launches from a card that fails pre-flight.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/idoall/dsh-oath/main/assets/screenshots/supervisor-dock.png" alt="SupervisorDock above the composer showing a paused supervised run" width="760">
+</p>
+
+**SupervisorDock.** The dock above the composer is the one place to watch and steer a supervised run: run status and progress, guard tier, current task, evaluator/executor model routes, and **Resume** / **Rollback and reopen** controls. The example shows a paused run with the dock expanded for visibility; while running it collapses to a single bar, and it auto-expands on block, completion or exception.
 
 ## Features
 

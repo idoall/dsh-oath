@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="#能做什么">能做什么</a> ·
+  <a href="#截图">截图</a> ·
   <a href="#当前状态2026-12-18">当前状态</a> ·
   <a href="#安装">安装</a> ·
   <a href="#使用">使用</a> ·
@@ -21,6 +22,22 @@
 > DeepSeek Harness 社区插件。它不修改 DSH 源码，也不改写来源会话日志。
 >
 > **源码版本 `0.10.1` — 支持 DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0-0`<!-- dsh-range:end -->。** 使用 <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end --> 完成构建与回归测试；自 `0.10.1` 起支持 DSH `0.3.0` 的预发布版本；要求 Node.js `^24.22.3 || >=26.13.1`。
+
+## 截图
+
+下面的截图展示真实的 Oath 插件界面，使用示例会话数据。
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/idoall/dsh-oath/main/assets/screenshots/handoff-action-card.png" alt="对话中的 Oath 交接 Action Card" width="760">
+</p>
+
+**交接 Action Card。** `oath-handoff` 在回答末尾返回一张对话内原生卡片：冻结的目标、任务数与探针数、监督/评估模型与执行模型行、视觉取证模型行、开关、预估花费，以及「预检并创建」操作。卡片先显示静态预检结果；预检红灯会禁用创建，预检不通过的卡片不能发车。
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/idoall/dsh-oath/main/assets/screenshots/supervisor-dock.png" alt="输入框上方的 SupervisorDock 显示暂停的督导运行" width="760">
+</p>
+
+**SupervisorDock。** 输入框上方的督导栏是查看与干预督导运行的唯一入口：显示运行状态与进度、护栏档位、当前任务、评估/执行模型路由，以及「继续运行」/「回退并重开任务」操作。示例为了看清界面，把暂停状态的督导栏展开显示；运行中默认收起为一行，阻塞、完成或异常时自动展开一次。
 
 ## 能做什么
 
