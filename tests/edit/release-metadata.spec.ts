@@ -13,7 +13,7 @@ const pkg = JSON.parse(read('package.json')) as {
 
 describe('release metadata stays synchronized', () => {
   test('publishes a fresh patch with the current DSH and Node baseline', () => {
-    assert.equal(pkg.version, '0.10.3')
+    assert.equal(pkg.version, '0.10.4')
     // The range is owned by src/shared/version.ts; this test asserts the
     // RELEASE METADATA mirrors it, never a second literal.
     assert.ok(SUPPORTED_DSH_RANGE.startsWith(`>=${BASELINE_DSH_VERSION} `), 'baseline is the range lower bound')
