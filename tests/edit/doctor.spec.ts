@@ -44,7 +44,7 @@ const facts = (over: Partial<DoctorFacts> = {}): DoctorFacts => ({
 
 describe('versionVerdictOf', () => {
   test('inside the range is supported', () => {
-    for (const version of ['0.2.3-alpha.4', '0.2.3', '0.3.0-alpha.1', '0.3.9']) {
+    for (const version of ['0.2.3-alpha.4', '0.2.3', '0.3.0-alpha.1', '0.3.0-rc.4', '0.3.0']) {
       const verdict = versionVerdictOf(version)
       assert.equal(verdict.support, 'supported', version)
       assert.match(verdict.summary, /^支持：/, version)
@@ -53,7 +53,7 @@ describe('versionVerdictOf', () => {
   })
 
   test('above the upper bound is unsupported (the bundle-skip state)', () => {
-    for (const version of ['0.4.0-0', '0.4.0-alpha.1', '0.4.0', '0.5.0']) {
+    for (const version of ['0.3.1-0', '0.3.1-alpha.1', '0.3.1', '0.3.2', '0.4.0']) {
       const verdict = versionVerdictOf(version)
       assert.equal(verdict.support, 'unsupported', version)
       assert.match(verdict.summary, /高于支持上限/, version)

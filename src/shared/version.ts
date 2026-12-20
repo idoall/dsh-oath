@@ -15,7 +15,7 @@
  */
 
 /** The DSH range this plugin supports. The only literal range in the repo. */
-export const SUPPORTED_DSH_RANGE = '>=0.2.3-alpha.4 <0.4.0-0'
+export const SUPPORTED_DSH_RANGE = '>=0.2.3-alpha.4 <0.3.1-0'
 
 /**
  * The DSH packages that must declare {@link SUPPORTED_DSH_RANGE} in
@@ -127,7 +127,7 @@ export function meetsBaseline(version: string, baseline: string = BASELINE_DSH_V
  * One semver boundary (the range's upper bound): the numeric triple plus the
  * prerelease identifiers. Why not {@link parseVersion}: that parser only knows
  * the alpha/beta/rc channels (the observed-release gate's semantics), while the
- * upper bound is a range boundary such as `0.4.0-0` — a NUMERIC prerelease that
+ * upper bound is a range boundary such as `0.3.1-0` — a NUMERIC prerelease that
  * the strict parser rejects.
  */
 interface VersionBoundary {
