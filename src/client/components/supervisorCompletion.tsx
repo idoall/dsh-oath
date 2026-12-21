@@ -46,6 +46,13 @@ function widthOf(part: number | undefined, total: number | undefined): string {
   return `${Math.max(0, Math.min(100, (part / total) * 100))}%`
 }
 
+/** Cache hit share of billed prompt tokens: cacheRead ÷ (uncached input + cacheRead + cacheWrite). */
+function cacheHitRateOf(input: number | undefined, cacheRead: number | undefined, cacheWrite: number | undefined): string {
+  if (cacheRead === undefined) return '—'
+  const prompt = (input ?? 0) + cacheRead + (cacheWrite ?? 0)
+  return prompt <= 0 ? '—' : percentOf(cacheRead, prompt)
+}
+
 function tokenCellOf(row: SupervisorCompletionSession, pick: (row: SupervisorCompletionSession) => number | undefined): string {
   if (!row.tokensAvailable) return '—'
   const value = pick(row)
@@ -171,6 +178,7 @@ function completionViewOf(completion: SupervisorCompletionSummary, t: Translate)
     h('div', { className: 'redline-completion-subhead' }, t('supervisor.completion.details')),
     h('div', { className: 'redline-completion-tablewrap' },
       h('table', { className: 'redline-completion-table' }, head, body)))
+  const judgeUsage = completion.judgeUsage
   return h('div', {
     className: 'redline-completion',
     'data-redline-completion-summary': '1',
@@ -183,7 +191,17 @@ function completionViewOf(completion: SupervisorCompletionSummary, t: Translate)
     metricOf(t('supervisor.completion.elapsed'), formatCompletionDuration(completion.elapsedMs),
       t('supervisor.completion.elapsedHint'), { 'data-redline-completion-elapsed': '1' }),
     metricOf(t('supervisor.completion.totalTokens'), total === undefined ? '—' : formatCompletionTokens(total),
-      t('supervisor.completion.totalTokensHint'), { 'data-redline-completion-total-tokens': '1' })),
+      t('supervisor.completion.totalTokensHint'), { 'data-redline-completion-total-tokens': '1' }),
+    metricOf(t('supervisor.completion.cacheHitRate'),
+      cacheHitRateOf(completion.inputTokens, completion.cacheReadTokens, completion.cacheWriteTokens),
+      t('supervisor.completion.cacheHitRateHint'), { 'data-redline-completion-cache-hit': '1' }),
+    ...(judgeUsage === undefined ? [] : [
+      metricOf(t('supervisor.completion.judgeTokens'), formatCompletionTokens(judgeUsage.totalTokens),
+        t('supervisor.completion.judgeTokensHint'), { 'data-redline-completion-judge-tokens': '1' }),
+      metricOf(t('supervisor.completion.judgeCacheHitRate'),
+        cacheHitRateOf(judgeUsage.inputTokens, judgeUsage.cacheReadTokens, judgeUsage.cacheWriteTokens),
+        t('supervisor.completion.judgeCacheHitRateHint'), { 'data-redline-completion-judge-cache-hit': '1' }),
+    ])),
   completion.complete
     ? null
     : h('div', {

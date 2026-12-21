@@ -634,7 +634,7 @@ describe('goal-supervisor subagent guard (U14)', () => {
     await watch.fireCreated(subAgent('own-sub', cwd, own, 'own-main'))
     // A supervised session mounts its own frozen card as a SECTION (v2: the
     // per-step state context is gone), and never the inherited subagent block.
-    assert.deepEqual(own.sections.map(item => item.name), [RUNTIME_ANCHOR_NAME], 'a supervised session mounts its own card')
+    assert.deepEqual(own.sections.map(item => item.name), [RUNTIME_ANCHOR_NAME, 'dsh-oath:supervisor-rule'], 'a supervised session mounts its own card')
     assert.equal(own.contexts.some(item => item.name === SUBAGENT_ANCHOR_STATE), false)
   })
 

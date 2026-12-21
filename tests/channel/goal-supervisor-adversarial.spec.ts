@@ -573,7 +573,7 @@ describe('A5 · 进程重启 + 上下文压缩（冷启不失忆）', () => {
 
     // v2 取消了每步动态 context：冷启只重建冻结卡 section，不再注入第二条前缀。
     assert.deepEqual(harness.contexts, [], 'no per-step dynamic context may be registered')
-    assert.deepEqual(harness.sections.map(item => item.name), [RUNTIME_ANCHOR_NAME])
+    assert.deepEqual(harness.sections.map(item => item.name), [RUNTIME_ANCHOR_NAME, 'dsh-oath:supervisor-rule'])
     assert.equal(harness.hooks['agent/pre-step']?.length, 1)
     assert.equal(harness.hooks['agent/turn-stopping']?.length, 1)
     assert.equal(harness.hooks['agent/request-error']?.length, 1)

@@ -97,7 +97,10 @@ interface BootOptions {
   readonly cwd?: string
   readonly home?: string
   /** The judge-route stream used by the preflight ping. */
-  readonly stream?: (route: { readonly provider: string, readonly model: string }) => AsyncIterable<unknown>
+  readonly stream?: (
+    route: { readonly provider: string, readonly model: string },
+    options: Record<string, unknown>,
+  ) => AsyncIterable<unknown>
   readonly turnOpen?: boolean
 }
 
@@ -182,7 +185,7 @@ async function boot(options: BootOptions = {}): Promise<Ops> {
       const model = String(config.model ?? '')
       return {
         config: { ...config, temperature: 0 },
-        stream: () => stream({ provider, model }),
+        stream: (options: Record<string, unknown>) => stream({ provider, model }, options),
       }
     },
   })
@@ -493,6 +496,39 @@ describe('guard.preflight · 只读发车前检查（M5）', () => {
     assert.ok((check.elapsedMs ?? 0) >= 25_000, `measured ${String(check.elapsedMs)}ms`)
     assert.match(check.detail, /ms/)
     assert.ok((check.fix ?? '').trim() !== '', 'a slow judge route must offer a fix')
+  })
+
+  test('judge ping sends a stable synthetic session id and reports cache usage in the check detail', async () => {
+    const seen: Record<string, unknown>[] = []
+    const ops = await boot({
+      stream: (_route, options) => {
+        seen.push(options)
+        return (async function* () {
+          yield {
+            type: 'usage',
+            usage: { inputTokens: 100, outputTokens: 20, cacheReadTokens: 300, cacheWriteTokens: 100 },
+          }
+          yield { type: 'text-delta', index: 0, text: '{"ok":true}' }
+          yield { type: 'finish', reason: { kind: 'stop' } }
+        })()
+      },
+    })
+    const call = async (): Promise<PreflightReport> => value(await ops.call({
+      op: 'guard.preflight',
+      sessionId: ops.sessionId,
+      evaluator: { provider: 'provider-a', model: 'model-a' },
+    })) as unknown as PreflightReport
+    const first = await call()
+    const check = checkOf(first, 'models.evaluator')
+    assert.equal(check.level, 'green', check.detail)
+    assert.match(check.detail, /未缓存输入 100 \/ 缓存读取 300 \/ 缓存写入 100；缓存命中率 60\.0%/, check.detail)
+    assert.equal(seen.length, 1)
+    const sessionId = seen[0]?.sessionId
+    assert.equal(typeof sessionId, 'string')
+    assert.match(String(sessionId), /^oath-preflight-[0-9a-f]{24}$/)
+    assert.notEqual(sessionId, ops.sessionId, 'ping never reuses the main conversation id')
+    await call()
+    assert.equal(seen[1]?.sessionId, sessionId, 'the synthetic session id is stable across pings')
   })
 
   test('a judge route that fails or answers empty text is RED', async () => {

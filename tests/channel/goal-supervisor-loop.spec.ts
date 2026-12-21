@@ -177,10 +177,19 @@ function deps(cwd: string, runId: string, hooks: LoopHooks | (() => void) = {}) 
               // the observation-only visual witness.
               stream: (options: { system?: string; messages?: readonly unknown[] }) => (async function* () {
                 const system = options?.system ?? ''
+                const messages = options?.messages ?? []
+                const tailText = messages.flatMap((message) => {
+                  const content = (message as { content?: unknown }).content
+                  if (typeof content === 'string') return [content]
+                  if (!Array.isArray(content)) return []
+                  return content
+                    .filter(block => (block as { type?: unknown }).type === 'text')
+                    .map(block => String((block as { text?: unknown }).text ?? ''))
+                }).join('\n')
                 let payload: string
                 if (system.includes('视觉取证员')) {
                   witnessCalls += 1
-                  witnessImageBlocks = (options?.messages ?? []).reduce<number>((count, message) => {
+                  witnessImageBlocks = messages.reduce<number>((count, message) => {
                     const content = (message as { content?: unknown }).content
                     if (!Array.isArray(content)) return count
                     return count + content.filter(block => (block as { type?: unknown }).type === 'image').length
@@ -189,11 +198,9 @@ function deps(cwd: string, runId: string, hooks: LoopHooks | (() => void) = {}) 
                     findings: [{ criterion: '首页截图无错位', severity: 'info', what: '画面干净', where: '整页' }],
                     summary: '未发现错位',
                   })
-                } else if (system.includes('里程碑裁决者')) {
+                } else if (tailText.includes('里程碑裁决者')) {
                   payload = JSON.stringify({ verdict: resolved.adjudicate ?? 'fail', why: '裁决理由' })
-                } else if (system.includes('位审阅者')) {
-                  // Seat line: `<reviewer system>\n你是第 N 位审阅者。` — stable across
-                  // wording changes, and it still excludes the adjudicator above.
+                } else if (tailText.includes('位独立审阅者')) {
                   const verdicts = resolved.reviewers ?? ['pass']
                   reviewerCalls += 1
                   payload = resolved.reviewerPayload

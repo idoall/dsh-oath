@@ -30,7 +30,10 @@ import {
 } from './subagent-ledger'
 import { failureAction } from './failure-policy'
 import { judgeRouteLabel } from './judge-runtime'
-import { frozenCardText, renderInstruction, renderNavigation, renderReviewRework, type AnchorProbeCommand } from './anchor'
+import {
+  frozenCardText, renderCompactionPointer, renderInstruction, renderNavigation, renderReviewRework,
+  type AnchorProbeCommand,
+} from './anchor'
 import { initialGoalRounds, nextGoalRounds, goalExhausted, GOAL_ROUNDS_INITIAL } from './budget'
 import { RUNTIME_ANCHOR_NAME, RUNTIME_ANCHOR_ORDER } from '../../shared/redline-carrier'
 import { taskKindNoteOf } from '../../shared/redline-card-plan'
@@ -54,9 +57,14 @@ import { isPtcPreset } from '../redline-domain'
 import { AnchorStoreError, createRedlineAnchorStore } from '../redline-anchor-store'
 import type { AnchorRecord, RedlineAnchorStore } from '../redline-anchor-store'
 
-/** The appended navigation message a host goal round carries. */
+/** The static supervision rule registered once in the system prompt (rebuilt after compaction). */
 export const SUPERVISOR_ROUND_OVERRIDE_OPEN = '<supervisor_round_override>'
 export const SUPERVISOR_ROUND_OVERRIDE_CLOSE = '</supervisor_round_override>'
+/** Section name/order: right after the frozen card, byte-identical for the whole run. */
+export const SUPERVISOR_RULE_SECTION_NAME = 'dsh-oath:supervisor-rule'
+export const SUPERVISOR_RULE_ORDER = 10001
+/** One short line appended to each host goal round (recency without repeating the full rule). */
+export const SUPERVISOR_ROUND_REMINDER_TEXT = '【督导提醒】按督导托管规则继续：不要自己调用 update_goal(complete)，只做当前任务。'
 /**
  * The only hard tool rule an L1 rule conversation keeps (docs/21 §4.1).
  *
@@ -268,7 +276,7 @@ export interface SupervisorAgentFace {
    * The live session handle.
    *
    * `header.agentPreset` is what tells the tool guard whether this session runs
-   * in PTC (Code Mode); `header.cwd` is read by the carrier/breathe paths. `id`
+   * in PTC (Code Mode); `header.cwd` is read by the carrier paths. `id`
    * is declared so every narrower live-agent fixture stays structurally
    * assignable without a cast.
    */
@@ -710,9 +718,10 @@ function rejectsStep(decision: unknown): boolean {
 }
 
 /**
- * The one message a driven host goal round carries.
+ * The one static supervision rule (registered as a system section, not repeated
+ * every round).
  *
- * Byte-identical on every round: it corrects the host's generic
+ * Byte-identical for the whole run: it corrects the host's generic
  * `<goal_round>` instruction ("call update_goal(complete)"), which contradicts
  * the run's protocol. The per-task state is NOT repeated here — a navigation
  * message is appended only when the active task switches or an acceptance is
@@ -720,7 +729,7 @@ function rejectsStep(decision: unknown): boolean {
  */
 export function supervisorRoundOverrideText(): string {
   const lines = [
-    '本会话由督导托管：上面那段通用的 <goal_round> 只是宿主的续轮提示，其中“自己调用 update_goal(complete) 就能结束”不适用本会话，别执行。',
+    '本会话由督导托管。宿主每轮的 <goal_round> 只是通用续轮提示，其中“自己调用 update_goal(complete) 就能结束”不适用本会话，别执行。',
     '你的职责只有五件事：看计划、把当前任务派给子会话、看子会话回来的结果、写任务笔记、需要扩范围时写扩域申请。',
     '不要自己改业务代码，也不要自己跑命令：命令由插件的探针执行，代码由子会话改。',
     '任务过没过由插件自己判定（改动落在哪些路径、验收点名的文件在不在、探针退出 0、冒烟命令、冻结卡哈希有没有被改）；在笔记里写“已完工”不算数。',
@@ -1330,6 +1339,17 @@ export async function attachSupervisor(deps: SupervisorDeps): Promise<AttachedSu
   const systemPrompt = systemPromptOf(deps.agentCtx)
   const anchorsAvailable = typeof systemPrompt?.section === 'function'
   restoreFrozenCard(deps.agentCtx, initial)
+  // The static supervision rule lives in its own section (once, rebuilt after
+  // compaction), so the per-round reminder stays one short line and the prefix
+  // remains byte-stable across rounds.
+  const supervisionRuleDispose = systemPrompt !== undefined && typeof systemPrompt.section === 'function'
+    ? disposerOf(systemPrompt.section({
+      name: SUPERVISOR_RULE_SECTION_NAME,
+      order: SUPERVISOR_RULE_ORDER,
+      text: () => supervisorRoundOverrideText(),
+      interpolate: false,
+    }))
+    : undefined
   if (!anchorsAvailable) {
     // A host without a section face gets the audit but no frozen card; record
     // the degraded mount instead of silently dropping the acceptance criteria.
@@ -1558,6 +1578,30 @@ export async function attachSupervisor(deps: SupervisorDeps): Promise<AttachedSu
     injectInstruction(
       renderNavigation(snapshot, reason, { ...anchorOptions, ...(probes.length === 0 ? {} : { probes }) }),
       reason,
+      runningTasks(snapshot).at(0)?.id,
+    )
+  }
+
+  /**
+   * Re-pin the task-level pointer after host compaction.
+   *
+   * The frozen goal card is a system section and survives compaction, but the
+   * ordinary navigation history can be summarised away. One short pointer at
+   * the end restores the active task/scope/probe/evidence facts.
+   */
+  const navigateCompaction = async (): Promise<void> => {
+    if (typeof deps.agent.inject !== 'function') return
+    const fresh = await store.readState().catch(() => null)
+    if (fresh !== null) applyLiveState(fresh)
+    const snapshot = live
+    if (snapshot.status !== 'active' || snapshot.goalBlocked !== undefined) return
+    if (runningTasks(snapshot).length === 0) return
+    if (isDetached()) return
+    const probes = await probeCommandsOf(snapshot)
+    if (isDetached()) return
+    injectInstruction(
+      renderCompactionPointer(snapshot, { ...anchorOptions, ...(probes.length === 0 ? {} : { probes }) }),
+      'notice',
       runningTasks(snapshot).at(0)?.id,
     )
   }
@@ -1936,6 +1980,7 @@ export async function attachSupervisor(deps: SupervisorDeps): Promise<AttachedSu
       l2Disposers.push(() => { (raw as { dispose(): void }).dispose() })
     }
   }
+  registerDisposer(supervisionRuleDispose)
   const detach = (): void => {
     if (detached) return
     detached = true
@@ -2106,9 +2151,23 @@ export async function attachSupervisor(deps: SupervisorDeps): Promise<AttachedSu
   if (typeof deps.agentCtx.on === 'function') {
     // The host emits `session/event` with TWO positional arguments; wiring the
     // controller method directly keeps that signature without an adapter.
-    registerDisposer(deps.agentCtx.on('session/event', async (_session: unknown, event: unknown) => {
+    registerDisposer(deps.agentCtx.on('session/event', async (session: unknown, event: unknown) => {
       if (detached) return
       await trackSubagentEvent(event)
+      if (isDetached()) return
+      // Compaction of the main session can summarise the task-level navigation
+      // away; re-pin it with one short pointer (ignore child-session events and
+      // failed compactions that changed nothing).
+      const sessionId = session !== null && typeof session === 'object'
+        ? (session as { readonly sessionId?: unknown }).sessionId
+        : undefined
+      if (typeof sessionId === 'string' && sessionId !== deps.agent.id) return
+      const record = event !== null && typeof event === 'object'
+        ? event as { readonly type?: unknown; readonly data?: { readonly error?: unknown } }
+        : undefined
+      if (record?.type !== 'compaction/end') return
+      if (typeof record.data?.error === 'string' && record.data.error !== '') return
+      await navigateCompaction()
     }))
     registerDisposer(deps.agentCtx.on('agent/turn-stopping', () => turnStopping()))
     // 子会话可能不留收口通知就消失（进程被杀、工作区被归档）。处置事件会点名
@@ -2180,12 +2239,15 @@ export async function attachSupervisor(deps: SupervisorDeps): Promise<AttachedSu
       // A finished run is an ordinary conversation again: no navigation.
       if (live.status === 'completed' || rejectsStep(base)) return base
       if (goalRoundCount(incoming) === 0) return base
-      const override = createUserMessage({
-        content: [{ type: 'text', text: supervisorRoundOverrideText() }],
+      // The full rule is a static system section; each goal round only gets a
+      // one-line reminder (except on a host without a section face, where the
+      // old full override remains the fail-closed fallback).
+      const reminder = createUserMessage({
+        content: [{ type: 'text', text: anchorsAvailable ? SUPERVISOR_ROUND_REMINDER_TEXT : supervisorRoundOverrideText() }],
         source: { kind: 'user' },
       })
       const outbound = enteredMessages(base) ?? incoming
-      return { kind: 'enter' as const, messages: [...outbound, override] }
+      return { kind: 'enter' as const, messages: [...outbound, reminder] }
     }))
   }
 

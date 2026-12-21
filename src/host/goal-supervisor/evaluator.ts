@@ -22,8 +22,8 @@ import { readdir, readFile, stat } from 'node:fs/promises'
 import { basename, isAbsolute, join, relative, resolve } from 'node:path'
 import type { GuardState, GuardTask, JudgeRecord, ModelRoute } from './schema'
 import {
-  configureEvaluatorReasoning, EMPTY_RESPONSE_MESSAGE, judgeRouteLabel, judgeTimeoutFailure,
-  MAX_TOKENS_MESSAGE,
+  addJudgeUsage, configureEvaluatorReasoning, EMPTY_RESPONSE_MESSAGE, judgeRouteLabel,
+  judgeTimeoutFailure, judgeUsageOf, MAX_TOKENS_MESSAGE,
 } from './judge-runtime'
 import type { JudgeRoute, JudgeUsage, PrepareJudgeCall } from './judge-runtime'
 import { pathInScope } from './git'
@@ -1077,6 +1077,7 @@ interface JudgeStepFailure {
   readonly ok: false
   readonly failure: string
   readonly code?: string
+  readonly usage?: JudgeUsage
 }
 
 type JudgeStep = JudgeStepOk | JudgeStepFailure
@@ -1111,6 +1112,7 @@ async function streamJudgeStep(input: {
   readonly tools: readonly ToolSchema[]
   readonly idleTimeoutMs: number
   readonly totalTimeoutMs: number
+  readonly sessionId?: string
 }): Promise<JudgeStep> {
   const controller = new AbortController()
   let expired: 'idle' | 'total' | undefined
@@ -1148,6 +1150,7 @@ async function streamJudgeStep(input: {
       system: input.system,
       messages: [...input.messages],
       tools: [...input.tools],
+      ...(input.sessionId === undefined ? {} : { sessionId: input.sessionId }),
     })
     iterator = stream[Symbol.asyncIterator]()
     for (;;) {
@@ -1157,9 +1160,10 @@ async function streamJudgeStep(input: {
       armIdle()
       assembler.push(step.value as never)
     }
+    const stepUsage = judgeUsageOf(assembler.usage)
     if (expired !== undefined) {
       const budget = expired === 'total' ? input.totalTimeoutMs : input.idleTimeoutMs
-      return { ok: false, failure: judgeTimeoutFailure(budget, 1), code: 'TIMEOUT' }
+      return { ok: false, failure: judgeTimeoutFailure(budget, 1), code: 'TIMEOUT', usage: stepUsage }
     }
     const terminal = stepFailureOf(assembler.finish)
     if (terminal !== null) {
@@ -1167,26 +1171,19 @@ async function streamJudgeStep(input: {
         ok: false,
         failure: terminal.code === 'EMPTY_RESPONSE' ? EMPTY_RESPONSE_MESSAGE : terminal.failure,
         ...(terminal.code === undefined ? {} : { code: terminal.code }),
+        usage: stepUsage,
       }
     }
-    if (assembler.finish.kind === 'max-tokens') return { ok: false, failure: MAX_TOKENS_MESSAGE, code: 'MAX_TOKENS' }
+    if (assembler.finish.kind === 'max-tokens') return { ok: false, failure: MAX_TOKENS_MESSAGE, code: 'MAX_TOKENS', usage: stepUsage }
     const blocks = assembler.blocks()
     const text = blocks.flatMap(block => block.type === 'text' ? [block.text] : []).join('\n')
     const calls = blocks.flatMap((block): ToolCallRequest[] => (block.type === 'tool-call'
       ? [{ id: block.id, name: block.name, arguments: block.arguments }]
       : []))
     if (text.trim() === '' && calls.length === 0) {
-      return { ok: false, failure: EMPTY_RESPONSE_MESSAGE, code: 'EMPTY_RESPONSE' }
+      return { ok: false, failure: EMPTY_RESPONSE_MESSAGE, code: 'EMPTY_RESPONSE', usage: stepUsage }
     }
-    return {
-      ok: true,
-      text,
-      calls,
-      usage: {
-        inputTokens: assembler.usage?.inputTokens ?? 0,
-        outputTokens: assembler.usage?.outputTokens ?? 0,
-      },
-    }
+    return { ok: true, text, calls, usage: stepUsage }
   } catch (error) {
     try {
       void Promise.resolve(iterator?.return?.()).catch(() => undefined)
@@ -1244,6 +1241,8 @@ export interface JudgeToolLoopInput<T> {
   readonly idleTimeoutMs: number
   /** Wall clock for the WHOLE call, all tool steps and all routes included. */
   readonly totalTimeoutMs: number
+  /** Stable synthetic session metadata for provider cache affinity (never the main session id). */
+  readonly sessionId?: string
 }
 
 /** The answer, or the last classified failure of the route chain. */
@@ -1259,6 +1258,7 @@ export type JudgeToolLoopResult<T> =
     readonly ok: false
     readonly failure: string
     readonly code?: string
+    readonly usage?: JudgeUsage
   }
 
 /**
@@ -1283,10 +1283,11 @@ export async function judgeWithTools<T>(input: JudgeToolLoopInput<T>): Promise<J
   const deadline = Date.now() + input.totalTimeoutMs
   let failure = input.unparseableMessage
   let code: string | undefined = 'UNPARSEABLE'
+  let totalUsage: JudgeUsage | undefined
   for (const route of input.routes) {
     const model = routeLabel(route)
     let messages: RequestMessage[] = [...input.messages]
-    let usage: JudgeUsage = { inputTokens: 0, outputTokens: 0 }
+    let usage: JudgeUsage = judgeUsageOf(undefined)
     let toolSteps = 0
     for (;;) {
       const remaining = deadline - Date.now()
@@ -1295,6 +1296,7 @@ export async function judgeWithTools<T>(input: JudgeToolLoopInput<T>): Promise<J
           ok: false,
           failure: `只读查证与裁决耗尽进程预算（${String(Math.round(input.totalTimeoutMs / 1000))}s）`,
           code: 'TIMEOUT',
+          ...(totalUsage === undefined ? {} : { usage: totalUsage }),
         }
       }
       const step = await streamJudgeStep({
@@ -1305,15 +1307,14 @@ export async function judgeWithTools<T>(input: JudgeToolLoopInput<T>): Promise<J
         tools: input.tools === undefined ? [] : TOOL_SCHEMAS,
         idleTimeoutMs: Math.min(input.idleTimeoutMs, remaining),
         totalTimeoutMs: remaining,
+        ...(input.sessionId === undefined ? {} : { sessionId: input.sessionId }),
       })
+      usage = addJudgeUsage(usage, step.usage) ?? usage
+      totalUsage = addJudgeUsage(totalUsage, step.usage)
       if (!step.ok) {
         failure = step.failure
         code = step.code
         break
-      }
-      usage = {
-        inputTokens: usage.inputTokens + step.usage.inputTokens,
-        outputTokens: usage.outputTokens + step.usage.outputTokens,
       }
       if (step.calls.length === 0) {
         const value = input.decode(step.text)
@@ -1322,7 +1323,7 @@ export async function judgeWithTools<T>(input: JudgeToolLoopInput<T>): Promise<J
           code = 'UNPARSEABLE'
           break
         }
-        return { ok: true, value, model, usage, toolSteps }
+        return { ok: true, value, model, usage: totalUsage ?? usage, toolSteps }
       }
       if (input.tools === undefined) {
         // No tools were offered, so a tool-call reply cannot be executed and the
@@ -1344,5 +1345,10 @@ export async function judgeWithTools<T>(input: JudgeToolLoopInput<T>): Promise<J
       })
     }
   }
-  return { ok: false, failure, ...(code === undefined ? {} : { code }) }
+  return {
+    ok: false,
+    failure,
+    ...(code === undefined ? {} : { code }),
+    ...(totalUsage === undefined ? {} : { usage: totalUsage }),
+  }
 }

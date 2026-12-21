@@ -217,11 +217,21 @@ export interface SupervisorCompletionSession {
   readonly tokensAvailable: boolean
 }
 
+/** 审阅 / 裁决 / 视觉取证的合计用量（独立于会话时间线）。 */
+export interface SupervisorCompletionUsage {
+  readonly inputTokens: number
+  readonly outputTokens: number
+  readonly cacheReadTokens: number
+  readonly cacheWriteTokens: number
+  readonly totalTokens: number
+}
+
 /**
  * 一次已完成运行的真实用量汇总。
  *
  * 总耗时是墙钟时间（创建 → 全部任务完成），主任务与并行子任务不累加；
- * Token 为主任务 + 全部子任务（含递归子会话）四桶之和，不计算价格。
+ * Token 为主任务 + 全部子任务（含递归子会话）四桶之和，不计算价格；
+ * `judgeUsage` 是审阅/裁决/视觉取证这些独立模型调用的合计（旧台账没有这一项）。
  */
 export interface SupervisorCompletionSummary {
   readonly elapsedMs: number
@@ -232,6 +242,8 @@ export interface SupervisorCompletionSummary {
   readonly cacheReadTokens?: number
   readonly cacheWriteTokens?: number
   readonly totalTokens?: number
+  /** 审阅/裁决/视觉取证的用量；旧宿主/旧台账没有这一项。 */
+  readonly judgeUsage?: SupervisorCompletionUsage
   /** 所有会话的用量都读到了才为 true。 */
   readonly complete: boolean
   readonly missingSessions?: readonly string[]

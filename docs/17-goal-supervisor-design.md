@@ -19,10 +19,14 @@
 仓库内新 run 默认把台账写到插件数据目录；`workspace-ignored`（`.guard/runs/<id>`）与
 `legacy-docs`（`docs/guard/<id>`）仍可读，历史 run 不会失效。
 
-## 2. 注入：一张冻结卡 + 一条导航
+## 2. 注入：冻结卡、静态规则与按需导航
 
 - **冻结卡**（目标 / 验收 / 纪律）以 `systemPrompt.section` 注入一次，全文逐字、不截断、
   全程字节不变。它是 provider 前缀缓存可复用的部分。
+- **静态督导规则**放在独立的 `systemPrompt.section`（`dsh-oath:supervisor-rule`，order 10001），
+  同样只写一次、宿主压缩后自动重建、全程字节不变。每条宿主 `<goal_round>` 仍保持字节不变，
+  只在其后追加一行短提醒（`SUPERVISOR_ROUND_REMINDER_TEXT`，提醒不要自己调用
+  `update_goal(complete)`、只做当前任务）；宿主没有 section 面时退回追加完整规则（fail-closed）。
 - **导航消息**只在两个时刻追加到会话末尾：当前任务切换、确定性验收打回。内容只有
   任务 ID、下一步指引与文件路径指针，不复述冻结卡、不复制大段内容。
   证据指针**从任务自己的验收声明派生**（与验收器、卡片预检共用同一份判据 `src/shared/redline-acceptance-paths.ts`）：验收点名
@@ -30,8 +34,9 @@
   时明说「不需要额外造证据」，绝不编一个目录。验收点名的名字能在写域里解析到一个文件时，
   导航不指向仓库根目录——那是执行者照做就越界的那条路。托管说明写明主会话只做规划 / 分派 / 审查 /
   笔记 / 扩域申请，不改业务代码、不跑命令。
-- 宿主 `<goal_round>` 续轮提示保持字节不变，只在其后追加一条**静态**托管说明
-  （纠正「自行调用 `update_goal(complete)`」），因此每轮字节一致。
+- **压缩后指针**：宿主发出主会话、无错误的 `compaction/end` 后，若运行仍 `active` 且有在途任务，
+  插件追加一条短的当前任务指针（当前任务、验收、写域、探针与证据路径），防止任务级导航被摘要掉；
+  子会话事件、失败压缩、暂停 / 阻塞 / 完成的运行不触发。
 - 若在途任务声明了探针，导航把**冻结探针命令**逐条列出（命令来自发车时的
   `probes/<任务>.json`，单任务一条、并行每条任务一行；非命令型探针只给 id 指针）。
   「下一步」要求派发时把本任务验收与这些命令原话一并交给子会话，让它在**当前回合内**
@@ -106,6 +111,20 @@
 - 恢复路径（重启后 `settle` / 无任务可跑）同样要过这道门：以 `state.jsonl` 顺序为准，
   `task.done` / `task.reopened` 会重置「已审阅」状态，最终收口与周期审阅的轮次号互不混用，
   失败记录不能被当成通过。
+- **共享前缀与面板节奏**：审阅者与裁决者共用同一系统提示词（`PANEL_SYSTEM`）和同一份有序材料前缀
+  （冻结卡、批次事实、`pending_tasks`、notes、视觉证据），只有最后一条用户消息写各自角色。
+  非严格模式先跑第 1 位审阅者，`pass` 就结束本批，否则补齐 3 位；严格模式先跑第 1 位暖前缀，
+  再并行跑第 2、3 位；三人结论有分歧时，裁决者消息同样复用材料前缀，只在后面追加审阅结论与角色尾言。
+- **缓存与用量可观测**：里程碑、视觉取证与预检调用带稳定合成 `sessionId`（同 run 固定、非主会话 id）；
+  `review.milestone` / `visual.witness` 事件记录未缓存输入、输出、缓存读、缓存写四桶用量；
+  里程碑报告、预检明细和完成汇总展示缓存命中率与审阅 / 裁决 / 视觉取证合计 Token。
+
+### 5.1 短目标与档位
+
+- 单任务、无引入声明（`carryIn`）、不隔离工作树 → 非严格模式：首位审阅者 `pass` 即结束，只花 1 次审阅。
+- 两个及以上任务、带引入声明或使用隔离工作树 → 宿主强制严格模式：3 位独立审阅者（第 1 位暖前缀后并行 2/3），
+  只有分歧才请裁决者；没有人工开关，卡片只读显示结论。
+- 极小改动或问答直接用原生 DSH，不进入督导运行。
 
 ## 6. 扩域申请：落盘即审批
 
@@ -230,7 +249,7 @@
 | 子代理被销毁 | `subagentDisposed`（`true`，或未来直接给条数） | 一条警告：「有 N 个子代理被销毁，它们的会话已结束；台账里有调用栈」。宿主今天只知道「有」，此时不编造 N。 |
 
 - 渲染点：会话输入框上方的 SupervisorDock（`supervisorDock.tsx`）通过 `supervisorStop.tsx` 渲染停机与异常；旧面板状态卡已于 2026-12-18 下线，不再有第二个渲染点。
-  - **SupervisorDock 是唯一督导操作面**：承载阻塞原因行（`supervisorControls.tsx` 的 `SupervisorBlockRow`）、执行/评估模型切换、长跑会话接力、通用继续与回退、`hostGoal` / 暂停与恢复提示、动作失败错误提示；并复用 `SupervisorCompletionSummaryView`、`WorktreeMergeArea` 展示任务完成汇总与完工合并确认。Dock 的动作入口服从 `mergeActionBus` 并发互斥与武装态清零，旧面板独有能力按 WP2 等价迁入。
+  - **SupervisorDock 是唯一督导操作面**：承载阻塞原因行（`supervisorControls.tsx` 的 `SupervisorBlockRow`）、执行/评估模型切换、通用继续与回退、`hostGoal` / 暂停与恢复提示、动作失败错误提示；并复用 `SupervisorCompletionSummaryView`、`WorktreeMergeArea` 展示任务完成汇总与完工合并确认。Dock 的动作入口服从 `mergeActionBus` 并发互斥与武装态清零，旧面板独有能力按 WP2 等价迁入。
 - 这三种事实出现时 dock 自动展开一次；用户手动收起后不再抢焦点。
 - **审阅停机的人话原因与人工选择**：里程碑 / 最终验收未通过时，宿主摘要额外带一个可选 `blockingReview`（轮次、本批任务、审阅人写下的 functional / process 发现、报告路径），从那次运行的审阅报告裁决段读取；`reviewBlockedCopyOf` 同时把 functional 缺陷的标题写进停机文案，不再只说「见 review/round-1.md」。会话输入框上方的停机卡片直接用这些发现说明「为什么没有通过」（不再显示「停在尚未开始的 T4」），并把两项人工选择放在卡片里：**回退并重开任务**（`guard.rollback`，重开最近完成的任务并修复）与**人工放行本轮**（`guard.continue` 带 `overrideMilestone: true`，跳过本次验收继续后面的任务）。两项都需要两次点击确认，执行中禁用，失败时保留宿主原因；未加载会话或本轮回合未结束时禁用并说明。非审阅停机（熔断、任务阻塞等）不显示这两个选择。旧宿主没有 `blockingReview` 时退回宿主 `StopCopy` 文案，但审阅阻塞仍给出这两个按钮；旧台账的摘要键集只在确实停在审阅闸门时增加。
 - 旧摘要没有这些键 = 这三块都不画，卡片保持原历史渲染（`phase` 缺失时绝不按 `status` 猜「已停止」）。
@@ -242,7 +261,7 @@
 - 口径：总耗时 = `completedAt - createdAt`（墙钟，并行子任务不累加）；Token 读取每个会话的 `redlineTimeline.cost`，把全部 provider / model / 计费时段的 `uncached`（输入）、`output`、`cacheRead`、`cacheWrite` 四桶相加，不计算价格。
 - 会话范围：主会话 + `subagents.listDescendants` 的递归子会话，并与台账 `subagents` 的 `sessionId` 取并集去重；`listDescendants` 失败时回退台账。元数据优先取台账（name/purpose/startedAt/endedAt），否则取 catalog 的 label/name/createdAt；子任务耗时 = `(endedAt ?? completedAt) - (startedAt ?? catalog.createdAt)`，无起始时间则缺省。
 - 读不到投影或 cost 不完整：该行 `tokensAvailable: false`、`complete: false`、`missingSessions` 列出会话 id，且该行不写伪造的 0；主任务读不到时汇总各 Token 字段缺省。
-- 渲染：`supervisorDock.tsx` 展开正文使用 `supervisorCompletion.tsx`（`SupervisorCompletionSummaryView`）；旧面板状态卡已下线，不再共用第二个渲染点。旧摘要没有该键或宿主给出非法形状时整块不渲染。
+- 渲染：`supervisorDock.tsx` 展开正文使用 `supervisorCompletion.tsx`（`SupervisorCompletionSummaryView`）；旧面板状态卡已下线，不再共用第二个渲染点。旧摘要没有该键或宿主给出非法形状时整块不渲染。汇总额外显示会话流量的缓存命中率，以及从 `review.milestone` 事件合计出的审阅 / 裁决 / 视觉取证 Token 与缓存命中率（旧台账没有这一项时不画）。
 - 回归：`tests/channel/goal-supervisor-completion-summary.spec.ts`、`tests/client-logic/supervisor-completion-summary.spec.ts`、`tests/client-ui/supervisor-completion.spec.tsx`。
 
 ## 12. 台账记录一切：子代理 / 销毁溯源 / 判定者

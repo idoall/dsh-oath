@@ -10,6 +10,7 @@ import { prepareGuardRun } from '../../src/host/goal-supervisor/create'
 import {
   armSupervisorGoal, attachSupervisor, attachedSupervisorFor, forgetSupervisor, forgetSessionAttachments,
   mountPhaseOf, nextRunPhase, resumeSupervisorGoal, reviveRunFromConversation, watchGoalSupervisors,
+  supervisorRoundOverrideText, SUPERVISOR_RULE_ORDER, SUPERVISOR_RULE_SECTION_NAME,
 } from '../../src/host/goal-supervisor/attach'
 import { RUNTIME_ANCHOR_NAME, RUNTIME_ANCHOR_ORDER } from '../../src/shared/redline-carrier'
 import { GuardStore } from '../../src/host/goal-supervisor/store'
@@ -40,7 +41,7 @@ afterEach(async () => {
   for (const sessionId of [
     'session-supervisor', 's', 's-bg', 's-bg-claimed', 'session-cold', 'session-reopen', 'session-mirror',
     's-nav', 's-nav-blocked', 's-nav-same-ms', 's-nav-attempts', 's-nav-probe',
-    's-nav-detach', 's-nav-disabled', 's-nav-probe-missing', 's-nav-gate',
+    's-nav-detach', 's-nav-disabled', 's-nav-probe-missing', 's-nav-gate', 's-compact-nav',
   ]) {
     forgetSessionAttachments(sessionId)
   }
@@ -117,8 +118,13 @@ describe('goal-supervisor attach', () => {
     // v2: no per-step runtime context at all. The frozen card is written ONCE as
     // a prompt section, in full, so the provider's prefix cache can reuse it.
     assert.deepEqual(contexts, [], 'no per-step state context is injected')
-    assert.deepEqual(sections.map(item => item.name), [RUNTIME_ANCHOR_NAME])
-    assert.deepEqual(sections.map(item => item.order), [RUNTIME_ANCHOR_ORDER])
+    assert.deepEqual(sections.map(item => item.name), [RUNTIME_ANCHOR_NAME, SUPERVISOR_RULE_SECTION_NAME])
+    assert.deepEqual(sections.map(item => item.order), [RUNTIME_ANCHOR_ORDER, SUPERVISOR_RULE_ORDER])
+    assert.equal(
+      sections[1]!.text(),
+      supervisorRoundOverrideText(),
+      'the supervision rule is a static section for the whole run',
+    )
     assert.equal(
       sections[0]!.text(),
       '目标：把目标漂移修好\n\n验收：所有任务 DONE\n\n纪律：主会话只规划/分派/审查',
@@ -348,7 +354,7 @@ describe('goal-supervisor attach', () => {
     await listeners[0]!({ agent })
     // v2: the frozen card is a SECTION and there is no per-step context at all.
     assert.deepEqual(contexts, [], 'no per-step state context survives a restart')
-    assert.deepEqual(sections, [RUNTIME_ANCHOR_NAME])
+    assert.deepEqual(sections, [RUNTIME_ANCHOR_NAME, SUPERVISOR_RULE_SECTION_NAME])
     // A cold start must give the model the same frozen card, not a shortened state.
     assert.match(texts[RUNTIME_ANCHOR_NAME] ?? '', /^目标：/)
     assert.match(texts[RUNTIME_ANCHOR_NAME] ?? '', /验收：/)
@@ -399,7 +405,7 @@ describe('goal-supervisor attach', () => {
     }
     watchGoalSupervisors(ctx as never)
     await listeners[0]!({ agent })
-    assert.deepEqual(sections, [RUNTIME_ANCHOR_NAME], 'the ledger is found in the checkout')
+    assert.deepEqual(sections, [RUNTIME_ANCHOR_NAME, SUPERVISOR_RULE_SECTION_NAME], 'the ledger is found in the checkout')
     assert.deepEqual(contexts, [])
     assert.equal(typeof handlers['agent/turn-stopping'], 'function')
   })
@@ -1874,6 +1880,54 @@ describe('goal-supervisor turn-stopping skips premature audit while background s
     const after = JSON.parse(await readFile(join(cwd, 'docs', 'guard', runId, 'tasks.json'), 'utf8')) as GuardState
     assert.equal(after.tasks[0]?.attempts.length, 20, 'the window is full: its length cannot be the signal')
     assert.equal(after.tasks[0]?.attempts.at(-1)?.index, 21)
+  })
+
+  test('compaction/end re-pins the active task pointer once; child, errored, paused and completed runs are ignored', async () => {
+    const cwd = await workspace()
+    const runId = await prepared(cwd)
+    await writeFile(join(cwd, 'a.ts'), 'ok')
+    const handlers: Record<string, (...args: unknown[]) => unknown> = {}
+    const injected: unknown[] = []
+    const agentCtx = {
+      get() { return undefined },
+      on(event: string, fn: (...args: unknown[]) => unknown) { handlers[event] = fn },
+    }
+    await attachSupervisor({
+      ctx: { get: () => undefined } as never,
+      agentCtx: agentCtx as never,
+      agent: { id: 's-compact-nav', inject: (message: unknown) => { injected.push(message) } } as never,
+      cwd, runId,
+    })
+    const fire = async (sessionId: string, event: unknown): Promise<void> => {
+      await handlers['session/event']?.({ sessionId }, event)
+    }
+    await fire('child-compaction', { type: 'compaction/end', data: {} })
+    await fire('s-compact-nav', { type: 'compaction/end', data: { error: 'summary failed' } })
+    assert.equal(injected.length, 0, 'child-session and failed compactions never inject')
+
+    await fire('s-compact-nav', { type: 'compaction/end', data: {} })
+    assert.equal(injected.length, 1, 'one successful main-session compaction injects one pointer')
+    const text = (injected[0] as { content?: readonly { text?: string }[] }).content
+      ?.map(block => block.text ?? '').join('') ?? ''
+    assert.match(text, /【督导导航 · 压缩后提醒】/)
+    assert.match(text, /当前任务：T1/)
+    assert.match(text, /本任务冻结探针：P1/, 'the pointer names the frozen probe')
+    assert.match(text, /T1\/notes\.md/, 'the pointer names the ledger evidence/notes path')
+
+    const store = new GuardStore(join(cwd, 'docs', 'guard', runId))
+    const active = await store.readState()
+    assert.ok(active !== null)
+    await store.update({ ...active, status: 'paused', updatedAt: active.updatedAt + 1 }, [
+      { type: 'run.paused', at: Date.now(), reason: '暂停' },
+    ])
+    await fire('s-compact-nav', { type: 'compaction/end', data: {} })
+    assert.equal(injected.length, 1, 'a paused run gets no compaction pointer')
+
+    const paused = await store.readState()
+    assert.ok(paused !== null)
+    await store.update({ ...paused, status: 'completed', updatedAt: paused.updatedAt + 1 })
+    await fire('s-compact-nav', { type: 'compaction/end', data: {} })
+    assert.equal(injected.length, 1, 'a completed run stays an ordinary conversation with no pointer')
   })
 
   test('skips probes while a background subagent is running, then audits once it finishes', async () => {

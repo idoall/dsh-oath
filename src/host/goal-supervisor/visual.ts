@@ -8,7 +8,8 @@ import {
   committedPathsSince, hasGit, hasRef, ignoredScopeSnapshot, inGuardDir, normalizeScopePath,
   pathInScope, sortIgnoredScopeByRecency, staticPrefix, untrackedPaths,
 } from './git'
-import { callJudgeRoute } from './judge-runtime'
+import { addJudgeUsage, callJudgeRoute, judgeSessionIdOf } from './judge-runtime'
+import type { JudgeUsage } from './judge-runtime'
 import { findJsonObject } from '../../shared/redline-json'
 import type { GuardState, GuardTask, ModelRoute } from './schema'
 
@@ -35,12 +36,14 @@ export type VisualWitness =
     readonly summary?: string
     readonly images: readonly VisualImageRef[]
     readonly artifact?: string
+    readonly usage?: JudgeUsage
   }
   | {
     readonly result: 'unavailable'
     readonly model?: string
     readonly reason: string
     readonly images: readonly VisualImageRef[]
+    readonly usage?: JudgeUsage
   }
 
 /** The loop context pieces the witness needs (kept structural for tests). */
@@ -432,6 +435,8 @@ export async function runVisualWitness(deps: VisualDeps): Promise<VisualWitness 
   let lastReason = '视觉取证模型不可用'
   let lastCode: string | undefined
   let lastModel: string | undefined
+  let totalUsage: JudgeUsage | undefined
+  const sessionId = judgeSessionIdOf(deps.state.runId, 'witness')
   for (let index = 0; index < routes.length; index += 1) {
     const route = routes[index]
     lastModel = routeLabel(route)
@@ -444,6 +449,7 @@ export async function runVisualWitness(deps: VisualDeps): Promise<VisualWitness 
       system: WITNESS_SYSTEM,
       messages,
       decode: parseFindings,
+      sessionId,
       unparseableMessage: '视觉取证返回了不可解析的结果',
       errorMessage: '视觉取证调用失败',
       hasAlternate: index + 1 < routes.length,
@@ -455,6 +461,7 @@ export async function runVisualWitness(deps: VisualDeps): Promise<VisualWitness 
       ...(deps.idleTimeoutMs === undefined ? {} : { idleTimeoutMs: deps.idleTimeoutMs }),
       ...(deps.totalTimeoutMs === undefined ? {} : { totalTimeoutMs: deps.totalTimeoutMs }),
     })
+    totalUsage = addJudgeUsage(totalUsage, outcome.usage)
     if (outcome.ok && outcome.value !== undefined) {
       const artifact = await writeArtifact(deps, lastModel, hashes, outcome.value)
       return {
@@ -464,6 +471,7 @@ export async function runVisualWitness(deps: VisualDeps): Promise<VisualWitness 
         ...(outcome.value.summary === undefined ? {} : { summary: outcome.value.summary }),
         images: hashes,
         ...(artifact === undefined ? {} : { artifact }),
+        ...(totalUsage === undefined ? {} : { usage: totalUsage }),
       }
     }
     lastCode = outcome.ok ? 'UNPARSEABLE' : outcome.code
@@ -487,6 +495,7 @@ export async function runVisualWitness(deps: VisualDeps): Promise<VisualWitness 
     reason: failureReason(lastCode, lastReason),
     ...(lastModel === undefined ? {} : { model: lastModel }),
     images: hashes,
+    ...(totalUsage === undefined ? {} : { usage: totalUsage }),
   }
 }
 

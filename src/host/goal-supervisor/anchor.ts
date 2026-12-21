@@ -317,6 +317,45 @@ export function renderNavigation(
 }
 
 /**
+ * A short pointer re-injected after host compaction.
+ *
+ * The frozen goal card lives in the system prompt and survives compaction, but
+ * the task-level navigation is ordinary history and can be summarised away.
+ * Re-stating only the current task / scope / probes / evidence paths keeps the
+ * pointer pinned without rebuilding the whole navigation prose.
+ */
+export function renderCompactionPointer(state: GuardState, options?: AnchorRenderOptions): string {
+  const runDir = options?.runDir === undefined || options.runDir.trim() === ''
+    ? `docs/guard/${state.runId}`
+    : options.runDir.trim()
+  const tasks = runningTasks(state)
+  if (tasks.length === 0) {
+    return '【督导导航 · 压缩后提醒】当前没有在途任务：按台账收尾，不要自己再派新任务。'
+  }
+  const lines = ['【督导导航 · 压缩后提醒】']
+  if (tasks.length === 1) {
+    const sole = tasks[0]
+    const note = taskKindNoteOf(sole)
+    lines.push(`当前任务：${sole.id} | ${sole.title}${note === '' ? '' : ` | ${note}`}`)
+    if (sole.acceptance.length > 0) lines.push(`本任务验收：${sole.acceptance.join('；')}`)
+    if (sole.scope.length > 0) lines.push(`本任务允许改：${sole.scope.join('、')}`)
+  } else {
+    lines.push(`并行在途 ${tasks.length} 条：${tasks.map(task => task.id).join('、')}`)
+    for (const task of tasks) {
+      const note = taskKindNoteOf(task)
+      lines.push(`- ${task.id} | ${task.title}${note === '' ? '' : ` | ${note}`} | 允许改：${task.scope.join('、') || '（未声明）'}`)
+    }
+  }
+  lines.push(...probeLinesOf(tasks, options?.probes ?? []))
+  lines.push('记录和证据位置（要用时再打开文件看，别整段贴回来）：')
+  for (const task of tasks.length === 1 ? tasks : tasks.slice(0, 4)) {
+    lines.push(evidenceLineOf(task, runDir))
+  }
+  lines.push('压缩只压掉了旧对话；冻结目标卡、台账与以上当前任务指引仍然有效，继续按它推进。')
+  return lines.join('\n')
+}
+
+/**
  * 里程碑 / 收口审阅打回后的自动返工导航。
  *
  * 它取代「停下等人工」的旧路径：报告路径、点名缺陷、允许改动的已完成任务写域和

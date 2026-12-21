@@ -2,7 +2,7 @@
  * 督导卡共享控件与纯判据（WP2 从旧状态卡迁出）。
  *
  * 这里只依赖共享/通道类型，不依赖旧面板、草稿表或宿主实现；
- * SupervisorDock 完整拥有阻塞原因行、会话接力按钮、旧动作提示过期判据与
+ * SupervisorDock 完整拥有阻塞原因行、旧动作提示过期判据与
  * hostGoal/写动作状态推导。
  */
 
@@ -28,49 +28,6 @@ export const SUPERVISOR_BLOCK_CATEGORY_SET = new Set<string>([
   'scope-violation',
   'human-gate',
 ])
-
-/**
- * 会话接力按钮：把一个正在长跑的 L2 指挥会话交接到干净的新会话。
- *
- * 两次点击确认（第一次只上膛），因为点下去会新建一个会话并停掉旧会话的宿主
- * goal；文案明确说“保留 runId / 工作树 / 台账”，避免被读成“重新开始”。
- */
-export interface SupervisorBreatheButtonProps {
-  readonly t: ViewKit['t']
-  readonly armed: boolean
-  readonly busy?: boolean
-  readonly disabled?: boolean
-  readonly onClick?: () => void
-}
-
-export function SupervisorBreatheButton(props: SupervisorBreatheButtonProps): ReactElement {
-  return h('button', {
-    type: 'button',
-    className: 'redline-confirm-btn redline-confirm-btn-ok',
-    'data-redline-supervisor-breathe': '1',
-    disabled: props.busy === true || props.disabled === true,
-    onClick: props.onClick,
-  }, props.armed ? props.t('supervisor.breatheArmed') : props.t('supervisor.breathe'))
-}
-
-/**
- * Whether the card may offer a handoff at all.
- *
- * Kept as a pure predicate so the negative states (L1 card, failed setup, a
- * run-level block, a vanished worktree) are testable without mounting the
- * whole panel. The host op repeats the decisive checks; this only avoids
- * offering a button the host is guaranteed to refuse.
- */
-export function canBreatheSupervisor(
-  summary: Pick<SupervisorSummary, 'status' | 'phase' | 'blockedReason' | 'worktreeMissing'>,
-  l1Card: boolean,
-): boolean {
-  return summary.status === 'active'
-    && summary.phase !== 'setup-failed'
-    && summary.blockedReason === undefined
-    && summary.worktreeMissing !== true
-    && !l1Card
-}
 
 /** 上一动作提示所依赖的运行进度基线（status + 已完成数）。 */
 export interface ActionNoticeBaseline {
@@ -204,7 +161,7 @@ export function supervisorReviewGateStateOf(
 }
 
 export interface SupervisorActionError {
-  readonly action: 'rollback' | 'resume' | 'switch' | 'breathe'
+  readonly action: 'rollback' | 'resume' | 'switch'
   readonly message: string
   /** The host's refusal code, so a known one can be shown in the UI language. */
   readonly code?: string

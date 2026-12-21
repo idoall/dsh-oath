@@ -462,7 +462,7 @@ describe('L2 cold start regression and priority (U15)', () => {
     await watcher.created[0]!({ agent: live })
     // v2: the frozen card lives in the prompt section only; no per-step context.
     assert.deepEqual(agent.contexts, [])
-    assert.deepEqual(agent.sections.map(item => item.name), [RUNTIME_ANCHOR_NAME])
+    assert.deepEqual(agent.sections.map(item => item.name), [RUNTIME_ANCHOR_NAME, 'dsh-oath:supervisor-rule'])
     assert.match(textOf(agent.sections[0]!), /^目标：把目标漂移修好/)
     assert.equal(agent.hooks['agent/turn-stopping']?.length ?? 0, 1)
     for (let tick = 0; tick < 100 && created === 0; tick += 1) {
@@ -487,8 +487,8 @@ describe('L2 cold start regression and priority (U15)', () => {
     const watcher = watcherHarness({ dshHomePath: homeCtx(home).get('dshHomePath') })
     watchGoalSupervisors(watcher.ctx as never)
     await watcher.created[0]!({ agent: { id: sessionId, session: { header: { cwd } }, ctx: agent.ctx } })
-    assert.equal(agent.sections.length, 1, 'exactly one frozen card')
-    assert.match(textOf(agent.sections[0]!), /^目标：L2 的目标/)
+    assert.equal(agent.sections.filter(item => item.name === RUNTIME_ANCHOR_NAME).length, 1, 'exactly one frozen card')
+    assert.match(textOf(agent.sections.find(item => item.name === RUNTIME_ANCHOR_NAME)!), /^目标：L2 的目标/)
     assert.deepEqual(agent.contexts, [], 'v2 has no per-step dynamic state block')
     assert.equal(agent.hooks['session/event']?.length ?? 0, 1, 'the L2 audit owns the session events')
     assert.equal(agent.hooks['agent/request-error']?.length ?? 0, 1)

@@ -228,7 +228,7 @@ describe('P2-2 · 审阅闸门继续交互', () => {
     await m.unmount()
   })
 
-  test('武装放在统一确认态里：换气与回退互斥，动作开始/快照更新即清零', async () => {
+  test('武装放在统一确认态里：回退与放行互斥，动作开始/快照更新即清零', async () => {
     const calls: Record<string, unknown>[] = []
     let active = cardSummaryOf({
       status: 'active',
@@ -240,25 +240,12 @@ describe('P2-2 · 审阅闸门继续交互', () => {
       if (body.op === 'guard.continue') return { ok: true, value: active }
       return undefined
     })
-    const breatheBtn = (): HTMLButtonElement => m.container.querySelector('[data-redline-supervisor-breathe]') as HTMLButtonElement
     const rollbackBtn = (): HTMLButtonElement => m.container.querySelector('[data-redline-supervisor-rollback]') as HTMLButtonElement
     const resumeBtn = (): HTMLButtonElement => m.container.querySelector('[data-redline-supervisor-resume]') as HTMLButtonElement
-    assert.ok(breatheBtn() !== null && rollbackBtn() !== null && resumeBtn() !== null)
-    await click(breatheBtn())
-    assert.equal(text(breatheBtn()), DICT_EN['supervisor.breatheArmed'], '换气首次点击进入确认态')
-    await click(rollbackBtn())
-    assert.equal(text(breatheBtn()), DICT_EN['supervisor.breathe'], '武装回退必须清掉换气确认态')
-    assert.equal(text(rollbackBtn()), DICT_EN['supervisor.rollbackArmed'])
-    await click(breatheBtn())
-    assert.equal(text(rollbackBtn()), DICT_EN['supervisor.rollback'], '武装换气必须清掉回退确认态')
-    assert.equal(text(breatheBtn()), DICT_EN['supervisor.breatheArmed'])
+    assert.ok(rollbackBtn() !== null && resumeBtn() !== null)
     await click(resumeBtn())
     assert.equal(calls.filter(call => call.op === 'guard.continue').length, 1, '普通继续已发送')
-    assert.equal(text(breatheBtn()), DICT_EN['supervisor.breathe'], '动作开始后换气确认态必须清零')
-    // 真正驱动一次轮询快照更新（visibilitychange 触发宿主重读），确认换气与回退
-    // 两个确认态都不跨快照残留。
-    await click(breatheBtn())
-    assert.equal(text(breatheBtn()), DICT_EN['supervisor.breatheArmed'], '再次点击换气进入确认态')
+    // 真正驱动一次轮询快照更新（visibilitychange 触发宿主重读），确认回退确认态不跨快照残留。
     await click(rollbackBtn())
     assert.equal(text(rollbackBtn()), DICT_EN['supervisor.rollbackArmed'], '回退进入确认态')
     active = cardSummaryOf({
@@ -272,9 +259,8 @@ describe('P2-2 · 审阅闸门继续交互', () => {
       await new Promise(resolve => setTimeout(resolve, 0))
     })
     await until(
-      () => text(breatheBtn()) === DICT_EN['supervisor.breathe']
-        && text(rollbackBtn()) === DICT_EN['supervisor.rollback'],
-      '轮询带来新快照后换气与回退确认态必须清零',
+      () => text(rollbackBtn()) === DICT_EN['supervisor.rollback'],
+      '轮询带来新快照后回退确认态必须清零',
     )
     await click(rollbackBtn())
     assert.equal(calls.filter(call => call.op === 'guard.rollback').length, 0,
@@ -1456,63 +1442,6 @@ describe('r8 · 跨挂载面共享写动作锁 / 卸载不结算 / 同步 start 
     }
   })
 
-  test('P2-2: 状态卡换气在途时 Dock 清理/放行/回退禁用且 handler 拒绝', async () => {
-    const sessionId = 'session-r8-card-breathe'
-    const cardSummary = cardSummaryOf({
-      runId: 'run-review-gate', status: 'active', phase: 'running',
-      hostGoal: { phase: 'active', activation: 'disarmed' },
-    })
-    const dockSummary = mergeCompletedSummaryOf('run-review-gate', mergeBlockedOver())
-    const pending = deferredOf<Response>()
-    const cardCalls: Record<string, unknown>[] = []
-    const card = await mountCardForTest({
-      sessionId, summary: cardSummary, calls: cardCalls,
-      onCall: (body) => (body.op === 'guard.breathe' ? pending.promise : undefined),
-    })
-    const dockCalls: Record<string, unknown>[] = []
-    const dock = await mountDockForTest(makeDockForTest({ summary: dockSummary, calls: dockCalls }), sessionId)
-    try {
-      const cardBreathe = (): HTMLButtonElement =>
-        card.container.querySelector('[data-redline-supervisor-breathe]') as HTMLButtonElement
-      assert.ok(cardBreathe() !== null, '状态卡必须渲染换气按钮')
-      await click(cardBreathe())
-      assert.equal(text(cardBreathe()), DICT_EN['supervisor.breatheArmed'], '换气先进入武装态')
-      await click(cardBreathe())
-      await until(() => cardCalls.some(body => body.op === 'guard.breathe'), '状态卡换气请求没有发出')
-      const dockCleanup = (): HTMLButtonElement =>
-        dock.container.querySelector('[data-testid="cleanup-run"]') as HTMLButtonElement
-      const dockOverride = (): HTMLButtonElement =>
-        dock.container.querySelector('[data-redline-supervisor-override]') as HTMLButtonElement
-      const dockRollback = (): HTMLButtonElement =>
-        dock.container.querySelector('[data-redline-supervisor-rollback]') as HTMLButtonElement
-      assert.equal(dockCleanup().disabled, true, '状态卡换气在途时 Dock 清理按钮禁用')
-      assert.equal(dockOverride().disabled, true, '状态卡换气在途时 Dock 放行按钮禁用')
-      assert.equal(dockRollback().disabled, true, '状态卡换气在途时 Dock 回退按钮禁用')
-      await clickBypassingDisabled(dockCleanup())
-      assert.equal(dockCalls.filter(body => body.op === 'dock.cleanup').length, 0,
-        '绕过 disabled 时 Dock 清理 handler 必须拒绝')
-      await clickBypassingDisabled(dockOverride())
-      assert.equal(dockCalls.filter(body => body.op === 'dock.resume').length, 0,
-        '绕过 disabled 时 Dock 放行 handler 必须拒绝')
-      assert.equal(text(dockOverride()), DICT_EN['supervisor.stopped.review.override'],
-        'Dock 放行 handler 入口必须拒绝，不得武装')
-      await clickBypassingDisabled(dockRollback())
-      assert.equal(dockCalls.filter(body => body.op === 'dock.rollback').length, 0,
-        '绕过 disabled 时 Dock 回退 handler 必须拒绝')
-      assert.equal(text(dockRollback()), DICT_EN['supervisor.stopped.review.rollback'],
-        'Dock 回退 handler 入口必须拒绝，不得武装')
-      await act(async () => {
-        pending.resolve(mergeFetchResponse({ sessionId: 'session-r8-breathed', runId: 'run-review-gate' }))
-        await new Promise(resolve => setTimeout(resolve, 0))
-      })
-      await until(() => dockCleanup().disabled === false && dockOverride().disabled === false
-        && dockRollback().disabled === false, '状态卡换气结算后 Dock 写入口没有恢复可用')
-    } finally {
-      await card.unmount()
-      await dock.unmount()
-    }
-  })
-
   test('P2-2: 状态卡切模型在途时 Dock 清理/放行/回退禁用且 handler 拒绝', async () => {
     const sessionId = 'session-r8-card-switch'
     const cardSummary = cardSummaryOf({
@@ -2086,32 +2015,6 @@ describe('r9 P1 · 督导写动作成功后跨挂载面共享刷新', () => {
       assert.equal(dock.container.querySelector('[data-redline-supervisor-stopped]') === null, true,
         '摘要刷新后进行中不再有旧停机提示')
       assert.equal(calls.filter(body => body.op === 'guard.rollback').length, 1, '状态卡回退请求只发一次')
-    } finally {
-      await card.unmount()
-      await dock.unmount()
-    }
-  })
-
-  test('状态卡换气成功 → Dock 收到共享刷新并清掉旧摘要', async () => {
-    const sessionId = 'session-r9-p1-card-breathe'
-    const initial = r9ActiveSummaryOf('run-r9', '换气前的摘要')
-    const { calls } = r9StubHost(initial, (body, state) => {
-      if (body.op === 'guard.breathe') {
-        state.current = null
-        return mergeFetchResponse({ sessionId: 'session-r9-breathed', runId: 'run-r9' })
-      }
-      return mergeFetchResponse({ ok: false, code: 'redline/unknown-op', message: String(body.op) }, false)
-    })
-    const { card, dock } = await r9MountCardAndDock(sessionId)
-    try {
-      const cardBreathe = (): HTMLButtonElement =>
-        card.container.querySelector('[data-redline-supervisor-breathe]') as HTMLButtonElement
-      assert.ok(cardBreathe() !== null, '状态卡必须提供换气按钮')
-      await click(cardBreathe())
-      await click(cardBreathe())
-      await until(() => dock.container.querySelector('[data-redline-supervisor-dock="1"]') === null,
-        '状态卡换气成功后 Dock 没有收到共享刷新并清掉旧摘要')
-      assert.equal(calls.filter(body => body.op === 'guard.breathe').length, 1, '换气请求只发一次')
     } finally {
       await card.unmount()
       await dock.unmount()

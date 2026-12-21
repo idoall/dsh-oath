@@ -1522,6 +1522,7 @@ async function maybeMilestoneReview(
         ...(entry.witness.result === 'ok' && entry.witness.artifact !== undefined
           ? { artifact: entry.witness.artifact }
           : {}),
+        ...(entry.witness.usage === undefined ? {} : { usage: entry.witness.usage }),
       })))
     }
   }
@@ -1549,6 +1550,7 @@ async function maybeMilestoneReview(
     ...(final ? { final: true } : {}),
     ...(review.judgedBy === undefined ? {} : { judgedBy: review.judgedBy }),
     ...(review.reason === undefined ? {} : { reason: review.reason }),
+    ...(review.usage === undefined ? {} : { usage: review.usage.total }),
   }
   await syncMirror(
     deps,

@@ -9,11 +9,14 @@ import { judgeWithTools } from '../../src/host/goal-supervisor/evaluator'
 import { materialOf, reviewMilestone } from '../../src/host/goal-supervisor/milestone'
 import { runVisualWitness } from '../../src/host/goal-supervisor/visual'
 import {
+  addJudgeUsage,
   callJudge,
   callJudgeRoute,
   JUDGE_IDLE_TIMEOUT_MS,
   JUDGE_TOTAL_TIMEOUT_MS,
   judgeBudget,
+  judgeSessionIdOf,
+  judgeUsageOf,
 } from '../../src/host/goal-supervisor/judge-runtime'
 import { GuardStore } from '../../src/host/goal-supervisor/store'
 import { GUARD_SCHEMA_VERSION, type GuardState, type GuardTask } from '../../src/host/goal-supervisor/schema'
@@ -257,6 +260,72 @@ describe('judge runtime · negative cases', () => {
     assert.deepEqual(models, ['primary'], 'a definitive failure is neither retried nor switched')
   })
 
+  test('usage accumulates across tool-less route switches when the first reply is unparseable', async () => {
+    const models: string[] = []
+    const result = await judgeWithTools<{ verdict: string }>({
+      prepareCall: async (config: Record<string, unknown>) => ({
+        config: { provider: String(config.provider), model: String(config.model) },
+        stream: () => (async function* () {
+          const model = String(config.model)
+          models.push(model)
+          yield {
+            type: 'usage',
+            usage: model === 'primary'
+              ? { inputTokens: 10, outputTokens: 2, cacheReadTokens: 5 }
+              : { inputTokens: 20, outputTokens: 3, cacheWriteTokens: 7 },
+          }
+          const text = model === 'primary' ? 'not json' : '{"verdict":"pass"}'
+          yield { type: 'text-delta', index: 0, text }
+          yield { type: 'block-end', index: 0, block: { type: 'text', text } }
+        })(),
+      }),
+      routes: [{ provider: 'p', model: 'primary' }, { provider: 'p', model: 'fallback' }],
+      system: 'system',
+      messages: [{ role: 'user' as const, content: [{ type: 'text' as const, text: 'x' }] }],
+      decode: value => (value.includes('pass') ? { verdict: 'pass' } : null),
+      unparseableMessage: '不可解析',
+      idleTimeoutMs: 5_000,
+      totalTimeoutMs: 10_000,
+    })
+    assert.equal(result.ok, true)
+    assert.deepEqual(models, ['primary', 'fallback'])
+    assert.deepEqual(result.ok ? result.usage : undefined, {
+      inputTokens: 30, outputTokens: 5, cacheReadTokens: 5, cacheWriteTokens: 7, totalTokens: 47,
+    }, 'usage sums both routes with cache buckets kept separate')
+  })
+
+  test('callJudgeRoute sums usage across its bounded same-route retry', async () => {
+    let calls = 0
+    const result = await callJudgeRoute({
+      prepareCall: async () => ({
+        config: { provider: 'p', model: 'm' },
+        stream: () => (async function* () {
+          calls += 1
+          const attempt = calls
+          yield {
+            type: 'usage',
+            usage: attempt === 1
+              ? { inputTokens: 10, outputTokens: 2, cacheReadTokens: 5 }
+              : { inputTokens: 20, outputTokens: 3, cacheWriteTokens: 7 },
+          }
+          const text = attempt === 1 ? 'not json' : '{"verdict":"pass"}'
+          yield { type: 'text-delta', index: 0, text }
+          yield { type: 'block-end', index: 0, block: { type: 'text', text } }
+        })(),
+      }),
+      route: { provider: 'p', model: 'm' },
+      system: 'system',
+      messages: [{ role: 'user' as const, content: [{ type: 'text' as const, text: 'x' }] }],
+      decode: value => (value.includes('pass') ? { verdict: 'pass' as const } : null),
+      unparseableMessage: '不可解析',
+    })
+    assert.equal(result.ok, true)
+    assert.equal(result.ok ? result.attempts : 0, 2)
+    assert.deepEqual(result.ok ? result.usage : undefined, {
+      inputTokens: 30, outputTokens: 5, cacheReadTokens: 5, cacheWriteTokens: 7, totalTokens: 47,
+    })
+  })
+
   test('a wedged route is abandoned at the idle budget, exactly once', async () => {
     const started: string[] = []
     const startedAt = now()
@@ -460,8 +529,27 @@ describe('judge runtime · chain decision table', () => {
     assert.equal(result.ok, true)
     assert.equal(result.ok ? result.model : '', 'p/m (low)')
     assert.deepEqual(result.ok ? result.value : undefined, { verdict: 'pass' })
-    assert.deepEqual(result.ok ? result.usage : undefined, { inputTokens: 11, outputTokens: 7 })
+    assert.deepEqual(result.ok ? result.usage : undefined, { inputTokens: 11, outputTokens: 7, totalTokens: 18 })
     assert.equal(result.ok ? result.attempts : 0, 1)
+  })
+
+  test('usage helpers keep cache buckets separate and judge session ids are stable per run/role', () => {
+    assert.deepEqual(judgeUsageOf({ inputTokens: 5, outputTokens: 2, cacheReadTokens: 10, cacheWriteTokens: 3 }), {
+      inputTokens: 5, outputTokens: 2, cacheReadTokens: 10, cacheWriteTokens: 3, totalTokens: 20,
+    })
+    assert.deepEqual(addJudgeUsage(
+      judgeUsageOf({ inputTokens: 5, outputTokens: 2, cacheReadTokens: 10, cacheWriteTokens: 3 }),
+      judgeUsageOf({ inputTokens: 7, outputTokens: 1 }),
+    ), {
+      inputTokens: 12, outputTokens: 3, cacheReadTokens: 10, cacheWriteTokens: 3, totalTokens: 28,
+    })
+    assert.equal(addJudgeUsage(undefined, undefined), undefined)
+    const milestone = judgeSessionIdOf('run-1', 'milestone')
+    assert.equal(milestone, judgeSessionIdOf('run-1', 'milestone'), 'stable for the same run/role')
+    assert.match(milestone, /^oath-milestone-[0-9a-f]{24}$/)
+    assert.notEqual(milestone, judgeSessionIdOf('run-2', 'milestone'), 'different runs use different cache domains')
+    assert.notEqual(milestone, judgeSessionIdOf('run-1', 'witness'), 'different judge roles do not share a session id')
+    assert.notEqual(milestone, 'run-1', 'never reuses the main conversation id')
   })
 })
 
@@ -478,7 +566,8 @@ describe('judge runtime · milestone prompt segmentation', () => {
             prepareCall: async () => ({
               config: { provider: 'p', model: 'm' },
               stream: (options: { system?: string; messages?: readonly { content?: readonly { text?: string }[] }[] }) => (async function* () {
-                if ((options.system ?? '').includes('第 1 位')) {
+                const tail = (options.messages ?? []).at(-1)?.content?.map(block => block.text ?? '').join('') ?? ''
+                if (tail.includes('第 1 位独立审阅者')) {
                   captured.push((options.messages ?? []).map(message => message.content?.[0]?.text ?? ''))
                 }
                 const body = JSON.stringify({ verdict: 'pass', reasons: ['ok'], defects: [] })
@@ -493,12 +582,175 @@ describe('judge runtime · milestone prompt segmentation', () => {
       await reviewMilestone(ctx as never, agent, ledger, [task()], 1, store, { timeoutMs: 200 })
       await reviewMilestone(ctx as never, agent, ledger, [task()], 2, store, { timeoutMs: 200 })
       assert.equal(captured.length, 2)
-      assert.equal(captured[0]?.length, 3, 'frozen card / batch facts / notes')
+      assert.equal(captured[0]?.length, 4, 'frozen card / batch facts / notes / role tail')
       assert.equal(captured[0]?.[0], captured[1]?.[0], 'the goal card prefix is round-independent')
       assert.match(captured[0]?.[0] ?? '', /hash-1/)
       assert.match(captured[0]?.[1] ?? '', /"round":1/)
       assert.notEqual(captured[0]?.[1], captured[1]?.[1], 'the batch segment carries the round')
       assert.match(captured[0]?.[1] ?? '', /文件存在/, 'the acceptance criteria still reach the reviewer')
+      assert.equal(captured[0]?.[2], captured[1]?.[2], 'notes segment stays shared when unchanged')
+      assert.match(captured[0]?.[3] ?? '', /第 1 位独立审阅者/, 'the role rides only on the final tail message')
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  test('reviewers and adjudicator share one system prompt, one material prefix and one synthetic session id, and usage sums cache buckets', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'judge-runtime-panel-prefix-'))
+    try {
+      const store = new GuardStore(root)
+      const calls: { system: string; messages: string[]; sessionId?: string }[] = []
+      const ctx = {
+        get(name: string) {
+          if (name !== 'llm') return undefined
+          return {
+            prepareCall: async () => ({
+              config: { provider: 'p', model: 'm' },
+              stream: (options: {
+                system?: string
+                messages?: readonly { content?: readonly { type?: string; text?: string }[] }[]
+                sessionId?: string
+              }) => (async function* () {
+                const system = options.system ?? ''
+                const messages = (options.messages ?? []).map(message =>
+                  (message.content ?? []).map(block => block.text ?? '').join(''))
+                const tail = messages.at(-1) ?? ''
+                calls.push({
+                  system,
+                  messages,
+                  ...(options.sessionId === undefined ? {} : { sessionId: options.sessionId }),
+                })
+                let payload: string
+                if (tail.includes('里程碑裁决者')) {
+                  payload = JSON.stringify({ verdict: 'pass', why: '裁决通过', defects: [] })
+                } else {
+                  const seat = Number(/第 (\d+) 位独立审阅者/.exec(tail)?.[1] ?? '0')
+                  payload = seat === 1
+                    ? JSON.stringify({ verdict: 'fail', reasons: ['先打回'], defects: [] })
+                    : JSON.stringify({ verdict: 'pass', reasons: ['通过'], defects: [] })
+                }
+                yield {
+                  type: 'usage',
+                  usage: { inputTokens: 10, outputTokens: 2, cacheReadTokens: 20, cacheWriteTokens: 5 },
+                }
+                yield { type: 'text-delta', index: 0, text: payload }
+                yield { type: 'block-end', index: 0, block: { type: 'text', text: payload } }
+              })(),
+            }),
+          }
+        },
+      }
+      const ledger = state({ evaluator: { provider: 'p', model: 'm' } })
+      const review = await reviewMilestone(ctx as never, agent, ledger, [task()], 1, store, { timeoutMs: 500 })
+      assert.ok(review !== null)
+      assert.equal(calls.length, 4, 'three reviewers plus one adjudicator for the split panel')
+      const systems = new Set(calls.map(call => call.system))
+      assert.equal(systems.size, 1, 'reviewers and adjudicator share one system prompt')
+      assert.equal(calls[0]?.system.includes('位独立审阅者'), false, 'role text is not in the shared system prompt')
+      assert.equal(calls[0]?.system.includes('里程碑裁决者'), false, 'adjudicator role is not in the shared system prompt')
+      const expectedSessionId = judgeSessionIdOf(ledger.runId, 'milestone')
+      for (const call of calls) {
+        assert.equal(call.sessionId, expectedSessionId, 'every panel call carries the same stable synthetic session id')
+        assert.match(call.sessionId ?? '', /^oath-milestone-/)
+        assert.notEqual(call.sessionId, ledger.runId)
+      }
+      const reviewerCalls = calls.filter(call => call.messages.at(-1)?.includes('位独立审阅者') === true)
+      const adjudicatorCalls = calls.filter(call => call.messages.at(-1)?.includes('里程碑裁决者') === true)
+      assert.equal(reviewerCalls.length, 3)
+      assert.equal(adjudicatorCalls.length, 1)
+      assert.deepEqual(
+        reviewerCalls.map(call => /第 (\d+) 位独立审阅者/.exec(call.messages.at(-1) ?? '')?.[1]).sort(),
+        ['1', '2', '3'],
+      )
+      const sharedPrefix = calls[0]!.messages.slice(0, 3)
+      for (const call of calls) {
+        assert.deepEqual(call.messages.slice(0, 3), sharedPrefix, 'frozen card / batch facts / notes prefix is byte-identical')
+      }
+      assert.equal(reviewerCalls[0]!.messages.length, 4, 'shared prefix + reviewer role tail')
+      assert.equal(adjudicatorCalls[0]!.messages.length, 5, 'shared prefix + reviewer verdicts + adjudicator role tail')
+      assert.match(sharedPrefix[0] ?? '', /hash-1/)
+      assert.match(sharedPrefix[1] ?? '', /"round":1/)
+      assert.deepEqual(review.usage, {
+        reviewers: { inputTokens: 30, outputTokens: 6, cacheReadTokens: 60, cacheWriteTokens: 15, totalTokens: 111 },
+        adjudicator: { inputTokens: 10, outputTokens: 2, cacheReadTokens: 20, cacheWriteTokens: 5, totalTokens: 37 },
+        total: { inputTokens: 40, outputTokens: 8, cacheReadTokens: 80, cacheWriteTokens: 20, totalTokens: 148 },
+      }, 'panel usage keeps cache buckets and sums across reviewers + adjudicator')
+      const report = await readFile(join(root, review.path), 'utf8')
+      assert.match(report, /审阅用量：未缓存输入 40 \/ 输出 8 \/ 缓存读 80 \/ 缓存写 20 \/ 合计 148/)
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  test('strict mode warms the shared prefix with seat 1, then runs seats 2 and 3 in parallel', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'judge-runtime-strict-wave-'))
+    try {
+      const store = new GuardStore(root)
+      const started: number[] = []
+      const settled: number[] = []
+      let adjudicatorCalls = 0
+      let releaseFirst!: () => void
+      const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve })
+      let releaseRest!: () => void
+      const restGate = new Promise<void>((resolve) => { releaseRest = resolve })
+      const ctx = {
+        get(name: string) {
+          if (name !== 'llm') return undefined
+          return {
+            prepareCall: async () => ({
+              config: { provider: 'p', model: 'm' },
+              stream: (options: { messages?: readonly { content?: readonly { text?: string }[] }[] }) =>
+                (async function* () {
+                  const tail = (options.messages ?? []).at(-1)?.content?.map(block => block.text ?? '').join('') ?? ''
+                  let payload: string
+                  if (tail.includes('里程碑裁决者')) {
+                    adjudicatorCalls += 1
+                    payload = JSON.stringify({ verdict: 'pass', why: '裁决通过', defects: [] })
+                  } else {
+                    const seat = Number(/第 (\d+) 位独立审阅者/.exec(tail)?.[1] ?? '0')
+                    started.push(seat)
+                    if (seat === 1) await firstGate
+                    else await restGate
+                    settled.push(seat)
+                    payload = JSON.stringify({ verdict: 'pass', reasons: ['通过'], defects: [] })
+                  }
+                  yield { type: 'text-delta', index: 0, text: payload }
+                  yield { type: 'block-end', index: 0, block: { type: 'text', text: payload } }
+                })(),
+            }),
+          }
+        },
+      }
+      const waitFor = async (predicate: () => boolean, message: string): Promise<void> => {
+        for (let tick = 0; tick < 200 && !predicate(); tick += 1) {
+          await new Promise(resolve => setTimeout(resolve, 5))
+        }
+        assert.equal(predicate(), true, message)
+      }
+      const ledger = state({ enforcement: 'enforce', evaluator: { provider: 'p', model: 'm' } })
+      const reviewPromise = reviewMilestone(ctx as never, agent, ledger, [task()], 1, store, { timeoutMs: 1_000 })
+      try {
+        await waitFor(() => started.includes(1), 'strict mode starts seat 1 first')
+        await new Promise(resolve => setTimeout(resolve, 20))
+        assert.equal(started.includes(2), false, 'seat 2 waits for seat 1 to finish warming the prefix')
+        assert.equal(started.includes(3), false, 'seat 3 waits for seat 1 to finish warming the prefix')
+        releaseFirst()
+        await waitFor(() => started.includes(2) && started.includes(3),
+          'seats 2 and 3 start together after seat 1 settles')
+        assert.equal(settled.includes(1), true, 'seat 1 settled before the parallel wave')
+        assert.equal(settled.includes(2), false, 'seat 2 is still in flight')
+        assert.equal(settled.includes(3), false, 'seat 3 is still in flight')
+        releaseRest()
+        const review = await reviewPromise
+        assert.ok(review !== null)
+        assert.equal(review.verdict, 'pass')
+        assert.deepEqual([...settled].sort(), [1, 2, 3])
+        assert.equal(adjudicatorCalls, 0, 'a unanimous pass panel needs no adjudicator')
+      } finally {
+        releaseFirst()
+        releaseRest()
+        await reviewPromise.catch(() => undefined)
+      }
     } finally {
       await rm(root, { recursive: true, force: true })
     }
@@ -516,7 +768,8 @@ describe('judge runtime · milestone prompt segmentation', () => {
             prepareCall: async () => ({
               config: { provider: 'p', model: 'm' },
               stream: (options: { system?: string; messages?: readonly { content?: readonly { text?: string }[] }[] }) => (async function* () {
-                if ((options.system ?? '').includes('位审阅者')) {
+                const tail = (options.messages ?? []).at(-1)?.content?.map(block => block.text ?? '').join('') ?? ''
+                if (tail.includes('位独立审阅者')) {
                   captured.push({
                     system: options.system ?? '',
                     messages: (options.messages ?? []).map(message => message.content?.[0]?.text ?? ''),
@@ -597,7 +850,8 @@ describe('judge runtime · milestone prompt segmentation', () => {
             prepareCall: async () => ({
               config: { provider: 'p', model: 'm' },
               stream: (options: { system?: string; messages?: readonly { content?: readonly { text?: string }[] }[] }) => (async function* () {
-                if ((options.system ?? '').includes('位审阅者')) {
+                const tail = (options.messages ?? []).at(-1)?.content?.map(block => block.text ?? '').join('') ?? ''
+                if (tail.includes('位独立审阅者')) {
                   captured.push((options.messages ?? []).map(message => message.content?.[0]?.text ?? '').join('\n'))
                 }
                 const body = JSON.stringify({ verdict: 'pass', reasons: ['ok'], defects: [] })
@@ -763,9 +1017,9 @@ describe('goal-supervisor milestone severity (阶段1 M1–M5)', () => {
           return {
             prepareCall: async (config: Record<string, unknown>) => ({
               config: { ...config, provider: 'p', model: 'm', temperature: 0 },
-              stream: (options: { system?: string }) => {
-                const system = options?.system ?? ''
-                const payload = system.includes('里程碑裁决者')
+              stream: (options: { system?: string; messages?: readonly { content?: readonly { text?: string }[] }[] }) => {
+                const tail = (options?.messages ?? []).at(-1)?.content?.map(block => block.text ?? '').join('') ?? ''
+                const payload = tail.includes('里程碑裁决者')
                   ? (adjudicatorPayload ?? reviewerPayload)
                   : reviewerPayload
                 return (async function* () {
@@ -838,10 +1092,10 @@ describe('goal-supervisor milestone severity (阶段1 M1–M5)', () => {
           return {
             prepareCall: async (config: Record<string, unknown>) => ({
               config: { ...config, provider: 'p', model: 'm', temperature: 0 },
-              stream: (options: { system?: string }) => {
-                const system = options?.system ?? ''
+              stream: (options: { system?: string; messages?: readonly { content?: readonly { text?: string }[] }[] }) => {
+                const tail = (options?.messages ?? []).at(-1)?.content?.map(block => block.text ?? '').join('') ?? ''
                 let payload: string
-                if (system.includes('里程碑裁决者')) {
+                if (tail.includes('里程碑裁决者')) {
                   payload = JSON.stringify({
                     verdict: 'fail',
                     why: '审阅记录的格式需要整理',

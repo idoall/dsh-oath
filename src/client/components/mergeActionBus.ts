@@ -3,7 +3,7 @@
  *
  * 同一会话可有多个挂载面/组件实例共享总线（当前 UI 入口 SupervisorDock 及其内
  * 条件挂载的 WorktreeMergeArea 也订阅同一总线）。所有宿主写动作（合并/清理/回退/
- * 放行/继续/会话接力/切模型）都必须在这里登记带代次的 token；任一面开始后其他挂载面必须：
+ * 放行/继续/切模型）都必须在这里登记带代次的 token；任一面开始后其他挂载面必须：
  *   1. 立即进入在途禁用（所有写按钮不可再发，handler 入口还会同步复查）；
  *   2. 通过同步 action-start 通知立即清零已武装的二次确认态——不依赖 React
  *      渲染后 effect 观察布尔中间态，所以同一事件批处理里 start→同步 throw→end
@@ -120,7 +120,7 @@ function releaseIfEmpty(sessionId: string, entry: MergeActionEntry): void {
 }
 
 /**
- * 开始一次督导宿主写动作（合并/清理/回退/放行/继续/会话接力/切模型）：返回拥有
+ * 开始一次督导宿主写动作（合并/清理/回退/放行/继续/切模型）：返回拥有
  * 本次动作的 token；同一 run 内可并存多个 token（调用方在入口同步检查 busy）。
  */
 export function startMergeAction(sessionId: string, runId: string): MergeActionToken {

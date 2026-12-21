@@ -11,7 +11,7 @@
  *   - Any fixed confirmation modal (`WorktreeMergeArea`) portals to `document.body` so it
  *     escapes the sticky composer's compositor layer.
  *   - WP2: the Dock also owns the former status-card supervisor capabilities (block row,
- *     hostGoal display, model switch/fallback, breathe handoff, generic rollback, action
+ *     hostGoal display, model switch/fallback, generic rollback, action
  *     failure notices, shared merge-action lock / armed-state clearing).
  */
 
@@ -20,7 +20,6 @@ import type { SessionStandardProps } from '../services'
 import type { ViewKit } from '../viewkit'
 import {
   applyMerge as defaultApplyMerge,
-  breatheSupervisor as defaultBreatheSupervisor,
   cleanupRun as defaultCleanupRun,
   previewMerge as defaultPreviewMerge,
   readCarrierModels as defaultReadCarrierModels,
@@ -32,7 +31,6 @@ import {
   type MergeAppliedSnapshot,
   type MergePreviewSnapshot,
   type RedlineResult,
-  type SupervisorBreatheResult,
   type SupervisorStatusSummary,
   type SupervisorSwitchInput,
 } from '../redlineChannel'
@@ -53,7 +51,7 @@ import {
 } from './supervisorStop'
 import { SupervisorCompletionSummaryView } from './supervisorCompletion'
 import {
-  SupervisorBlockRow, SupervisorBreatheButton, canBreatheSupervisor, expireActionNoticesOf,
+  SupervisorBlockRow, expireActionNoticesOf,
   supervisorActionErrorTextOf, supervisorBlockedRunOf, supervisorEffectiveStatusOf,
   supervisorHostGoalOf, supervisorHostStoppedOf, supervisorL1CardOf, supervisorReviewGateStateOf,
   type ActionNoticeBaseline, type SupervisorActionError,
@@ -125,17 +123,12 @@ export interface SupervisorDockDeps {
     sessionId: string,
     runId: string,
   ) => Promise<RedlineResult<SupervisorStatusSummary | null>>
-  /** WP2：模型切换、会话接力、评估模型目录与会话接力后的会话跳转。 */
+  /** WP2：模型切换与评估模型目录。 */
   readonly switchSupervisor?: (
     sessionId: string,
     input: SupervisorSwitchInput,
   ) => Promise<RedlineResult<SupervisorStatusSummary | null>>
-  readonly breatheSupervisor?: (
-    sessionId: string,
-    runId: string,
-  ) => Promise<RedlineResult<SupervisorBreatheResult>>
   readonly readCarrierModels?: () => Promise<RedlineResult<{ readonly models: readonly CarrierModelOption[] }>>
-  readonly openSession?: (sessionId: string) => void
   readonly pollMs?: number
 }
 
@@ -158,9 +151,7 @@ export function makeSupervisorDock(
   const runResumeSupervisor = deps.resumeSupervisor ?? defaultResumeSupervisor
   const runRollbackSupervisor = deps.rollbackSupervisor ?? defaultRollbackSupervisor
   const runSwitchSupervisor = deps.switchSupervisor ?? defaultSwitchSupervisor
-  const runBreatheSupervisor = deps.breatheSupervisor ?? defaultBreatheSupervisor
   const fetchCarrierModels = deps.readCarrierModels ?? defaultReadCarrierModels
-  const openSession = deps.openSession
   const pollMs = deps.pollMs ?? DOCK_POLL_MS
   const openPath = deps.openPath
 
@@ -182,10 +173,9 @@ export function makeSupervisorDock(
     const catalogGenRef = useRef(0)
     const catalogOwnerKeyRef = useRef<string | null>(null)
     const prevAutoExpandRef = useRef<boolean | null>(null)
-    // 回退、人工放行与会话接力共用互斥确认态：任一写动作开始/完成或快照切换都一起清零。
+    // 回退与人工放行共用互斥确认态：任一写动作开始/完成或快照切换都一起清零。
     const [overrideArmed, setOverrideArmed] = useState(false)
     const [rollbackArmed, setRollbackArmed] = useState(false)
-    const [breatheArmed, setBreatheArmed] = useState(false)
     // Which action failed, so the card never labels a failed continue as a failed rollback.
     const [supervisorError, setSupervisorError] = useState<SupervisorActionError | null>(null)
     // `goalResumed:false` / `resumeRefused` are ACTION results, not durable ledger facts.
@@ -211,11 +201,10 @@ export function makeSupervisorDock(
       }
     }, [])
 
-    /** 放行、回退与会话接力共用一组互斥确认态：任何写动作开始/完成或快照切换都一起清零。 */
+    /** 放行与回退共用一组互斥确认态：任何写动作开始/完成或快照切换都一起清零。 */
     const resetArmed = useCallback((): void => {
       setOverrideArmed(false)
       setRollbackArmed(false)
-      setBreatheArmed(false)
     }, [])
 
     // 别的挂载面开始任一写动作时立即清零本面武装态：只用同步 action-start 通知，
@@ -303,7 +292,7 @@ export function makeSupervisorDock(
     ), [t])
 
     /**
-     * Dock 的督导写动作（继续/放行/回退/会话接力/切模型）共用 token 化派发：入口同步复查共享
+     * Dock 的督导写动作（继续/放行/回退/切模型）共用 token 化派发：入口同步复查共享
      * 写锁（不只依赖 disabled），请求自身 finally 按 owner token 结算；旧会话/
      * 旧 run 的迟到 finally 由总线代次校验拒绝（r8 P2-2）。
      */
@@ -348,7 +337,7 @@ export function makeSupervisorDock(
         if (!claimSummaryObservation(ownerSession, observation)) return
         pollGenRef.current += 1
         resetArmed()
-        // onAnswer 内的异常（如会话接力成功后的会话跳转抛错）也必须被捕获并显示为动作错误；
+        // onAnswer 内的异常也必须被捕获并显示为动作错误；
         // 不把异常吞成成功，也不在 onRejected 重复结算/重复报错。
         try {
           onAnswer(answer, observation)
@@ -499,29 +488,6 @@ export function makeSupervisorDock(
         })
     }
 
-    const breatheSupervisorRun = (): void => {
-      if (summary === null || sessionId === '' || mergeActionBusyOf(sessionId)) return
-      if (summary.agentLive === false) return
-      if (!breatheArmed) {
-        resetArmed()
-        setBreatheArmed(true)
-        return
-      }
-      resetArmed()
-      const runId = summary.runId
-      const ownerSession = sessionId
-      runDockWrite('breathe', runId, () => runBreatheSupervisor(ownerSession, runId), (answer, observation) => {
-        if (!answer.ok) {
-          setSupervisorError({ action: 'breathe', message: answer.message, code: answer.code })
-          return
-        }
-        // The answer's session owns the run now. Clearing the old card prevents a
-        // stale 3-second poll from repainting a run this session no longer owns.
-        openSession?.(answer.value.sessionId)
-        applySnapshot(ownerSession, null, observation)
-      })
-    }
-
     const actOnSupervisorBlock = (actionId: string): void => {
       switch (actionId) {
         case 'switch-evaluator': switchSupervisorModel('evaluator'); break
@@ -544,7 +510,6 @@ export function makeSupervisorDock(
       setExpanded(false)
       setOverrideArmed(false)
       setRollbackArmed(false)
-      setBreatheArmed(false)
       setSupervisorError(null)
       setGoalResumeHint(false)
       setResumeRefused(null)
@@ -949,17 +914,6 @@ export function makeSupervisorDock(
         genericRecoveryRow,
         fallbackSwitchRow,
         genericRollbackRow,
-        // 长跑会话接力：只对进行中的 L2 运行开放；两次点击确认，成功后跳到新会话。
-        canBreatheSupervisor(summary, l1Card)
-          ? h('div', { className: 'redline-guard-actions' },
-            h(SupervisorBreatheButton, {
-              t,
-              armed: breatheArmed,
-              busy: mergeActionBusy,
-              disabled: summary.agentLive === false,
-              onClick: breatheSupervisorRun,
-            }))
-          : null,
         switchModels.length === 0
           ? null
           : h('div', { className: 'redline-guard-switch' },

@@ -265,7 +265,7 @@ describe('SupervisorDock (conversation.input.dock, R6-R12)', () => {
 })
 
 // WP2：旧状态卡独有的督导能力收口到 Dock —— 阻塞原因行 / hostGoal / 模型切换 /
-// 换气 / 通用回退 / 本地化失败提示 / 共享写锁与武装态清零。断言只取 bool/string。
+// 通用回退 / 本地化失败提示 / 共享写锁与武装态清零。断言只取 bool/string。
 describe('WP2 · SupervisorDock 承接旧状态卡督导能力', () => {
   async function mountWith(
     summary: SupervisorStatusSummary,
@@ -327,7 +327,7 @@ describe('WP2 · SupervisorDock 承接旧状态卡督导能力', () => {
     } finally { await l1.unmount() }
   })
 
-  test('阻塞原因行绑定固定文案与动作 id；未知分类只读；换气两次确认后跳新会话', async () => {
+  test('阻塞原因行绑定固定文案与动作 id；未知分类只读；模型切换按两击确认提交', async () => {
     const switched: SupervisorSwitchInput[] = []
     const coder = summaryOf({
       status: 'active', phase: 'running', blockedReason: '评估器连续 3 次不可用',
@@ -355,26 +355,6 @@ describe('WP2 · SupervisorDock 承接旧状态卡督导能力', () => {
       assert.equal(unknown.container.querySelector('[data-redline-supervisor-block-unknown="1"]') !== null, true)
       assert.equal(unknown.container.querySelectorAll('[data-redline-supervisor-block-action]').length, 0, '未知动作不得变成按钮')
     } finally { await unknown.unmount() }
-
-    const opened: string[] = []
-    const breaths: string[] = []
-    const active = summaryOf({ status: 'active', phase: 'running' })
-    const b = await mountWith(active, {
-      breatheSupervisor: async (_sid, runId) => { breaths.push(runId); return { ok: true, value: { sessionId: 'sess-breathed', runId } } },
-      openSession: (sid: string) => { opened.push(sid) },
-    })
-    try {
-      const btn = (): HTMLButtonElement => query<HTMLButtonElement>(b.container, '[data-redline-supervisor-breathe]')
-      assert.equal(text(btn()), DICT_EN['supervisor.breathe'])
-      await act(async () => { btn().click() })
-      assert.equal(breaths.length, 0, '第一次点击只武装')
-      assert.equal(text(btn()), DICT_EN['supervisor.breatheArmed'])
-      await act(async () => { btn().click() })
-      await until(() => breaths.length === 1, '换气请求没有发出')
-      assert.deepEqual(breaths, ['20261205-demo-run'])
-      await until(() => opened.includes('sess-breathed'), '换气成功后没有跳转新会话')
-      await until(() => b.container.querySelector('[data-redline-supervisor-dock="1"]') === null, '换气成功后旧卡片必须清空')
-    } finally { await b.unmount() }
   })
 
   test('通用回退两击确认；失败原因本地化；工作树缺失不误画；非审阅停机保留通用继续/回退', async () => {
@@ -449,7 +429,7 @@ describe('WP2 · SupervisorDock 承接旧状态卡督导能力', () => {
     } finally { await fuse.unmount() }
   })
 
-  test('武装清零与并发互斥：外部 action-start 清空回退/换气/放行；忙时绕过 disabled 的点击被入口拒绝', async () => {
+  test('武装清零与并发互斥：外部 action-start 清空回退确认态；忙时绕过 disabled 的点击被入口拒绝', async () => {
     const sessionId = 'sess-wp2-lock'
     const active = summaryOf({
       status: 'active', phase: 'running',
@@ -457,23 +437,18 @@ describe('WP2 · SupervisorDock 承接旧状态卡督导能力', () => {
     })
     const m = await mountWith(active, { readSupervisor: async () => ({ ok: true, value: active }) }, sessionId)
     try {
-      const breathe = (): HTMLButtonElement => query<HTMLButtonElement>(m.container, '[data-redline-supervisor-breathe]')
       const rollback = (): HTMLButtonElement => query<HTMLButtonElement>(m.container, '[data-redline-supervisor-rollback]')
-      await act(async () => { breathe().click() })
-      assert.equal(text(breathe()), DICT_EN['supervisor.breatheArmed'])
       await act(async () => { rollback().click() })
-      assert.equal(text(breathe()), DICT_EN['supervisor.breathe'], '回退武装必须清掉换气确认态')
       assert.equal(text(rollback()), DICT_EN['supervisor.rollbackArmed'])
       let token: ReturnType<typeof startMergeAction> | null = null
       await act(async () => { token = startMergeAction(sessionId, active.runId) })
       await until(() => text(rollback()) === DICT_EN['supervisor.rollback'], '外部 action-start 必须同步清零回退武装态')
       assert.equal(rollback().disabled, true)
-      assert.equal(breathe().disabled, true)
       rollback().disabled = false
       await act(async () => { rollback().click() })
       assert.equal(text(rollback()), DICT_EN['supervisor.rollback'], '忙时点击不得重新武装')
       await act(async () => { if (token !== null) endMergeAction(token) })
-      await until(() => rollback().disabled === false && breathe().disabled === false, '结算后解除禁用')
+      await until(() => rollback().disabled === false, '结算后解除禁用')
     } finally { await m.unmount() }
   })
 })

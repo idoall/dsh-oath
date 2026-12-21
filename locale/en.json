@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Oath",
-    "description": "Oath (dsh-oath) — keep long-running agents true to the goal: frozen objectives, deterministic acceptance, scope guardrails, and zero-history session relay for DeepSeek Harness."
+    "description": "Oath (dsh-oath) — keep long-running agents true to the goal: frozen objectives, deterministic acceptance, and scope guardrails for DeepSeek Harness."
   }
 }

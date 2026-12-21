@@ -37,6 +37,7 @@
 import { BlockAssembler } from '@deepseek-ai/dsh-llm'
 import type { RequestMessage } from '@deepseek-ai/dsh-llm'
 import { failureAction, isDefinitiveFailure } from './failure-policy'
+import { stableFingerprint } from '../../redline/manifest'
 
 /** Consecutive chunk-less milliseconds after which a stream is abandoned. */
 export const JUDGE_IDLE_TIMEOUT_MS = 30_000
@@ -73,10 +74,77 @@ export interface JudgeFallback {
   readonly code: string
 }
 
-/** Token accounting for one answering attempt. */
+/** Token accounting for one answering call (cache buckets stay separate like host usage). */
 export interface JudgeUsage {
+  /** Uncached input tokens only. */
   readonly inputTokens: number
   readonly outputTokens: number
+  readonly cacheReadTokens?: number
+  readonly cacheWriteTokens?: number
+  /** Sum of all four disjoint buckets. */
+  readonly totalTokens?: number
+}
+
+function usageNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
+}
+
+/** Convert one host TokenUsage into the judge record (cache buckets only when reported). */
+export function judgeUsageOf(usage: {
+  readonly inputTokens?: unknown
+  readonly outputTokens?: unknown
+  readonly cacheReadTokens?: unknown
+  readonly cacheWriteTokens?: unknown
+  readonly totalTokens?: unknown
+} | undefined): JudgeUsage {
+  const inputTokens = usageNumber(usage?.inputTokens) ?? 0
+  const outputTokens = usageNumber(usage?.outputTokens) ?? 0
+  const cacheReadTokens = usageNumber(usage?.cacheReadTokens)
+  const cacheWriteTokens = usageNumber(usage?.cacheWriteTokens)
+  return {
+    inputTokens,
+    outputTokens,
+    ...(cacheReadTokens === undefined ? {} : { cacheReadTokens }),
+    ...(cacheWriteTokens === undefined ? {} : { cacheWriteTokens }),
+    totalTokens: inputTokens + outputTokens + (cacheReadTokens ?? 0) + (cacheWriteTokens ?? 0),
+  }
+}
+
+/** Sum two judge usages; `undefined` when both are absent. */
+export function addJudgeUsage(
+  left: JudgeUsage | undefined,
+  right: JudgeUsage | undefined,
+): JudgeUsage | undefined {
+  if (left === undefined) return right
+  if (right === undefined) return left
+  const cacheRead = left.cacheReadTokens === undefined && right.cacheReadTokens === undefined
+    ? undefined
+    : (left.cacheReadTokens ?? 0) + (right.cacheReadTokens ?? 0)
+  const cacheWrite = left.cacheWriteTokens === undefined && right.cacheWriteTokens === undefined
+    ? undefined
+    : (left.cacheWriteTokens ?? 0) + (right.cacheWriteTokens ?? 0)
+  const total = (left.totalTokens ?? left.inputTokens + left.outputTokens)
+    + (right.totalTokens ?? right.inputTokens + right.outputTokens)
+  return {
+    inputTokens: left.inputTokens + right.inputTokens,
+    outputTokens: left.outputTokens + right.outputTokens,
+    ...(cacheRead === undefined ? {} : { cacheReadTokens: cacheRead }),
+    ...(cacheWrite === undefined ? {} : { cacheWriteTokens: cacheWrite }),
+    totalTokens: total,
+  }
+}
+
+/** Cache-hit share of billed prompt tokens: cacheRead / (uncached + cacheRead + cacheWrite). */
+export function judgeCacheHitRateOf(usage: JudgeUsage | undefined): number | undefined {
+  if (usage === undefined) return undefined
+  const prompt = usage.inputTokens + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0)
+  if (prompt <= 0 || usage.cacheReadTokens === undefined) return undefined
+  return usage.cacheReadTokens / prompt
+}
+
+/** Stable, model-hidden session metadata that keeps one run's judge traffic on a cache domain. */
+export function judgeSessionIdOf(seed: string, role: 'milestone' | 'witness' | 'preflight'): string {
+  return `oath-${role}-${stableFingerprint(`${role}\u0000${seed}`).slice(0, 24)}`
 }
 
 /** The `prepareCall` configure callback shape DSH exposes. */
@@ -145,6 +213,11 @@ export interface JudgeRequest<T> extends JudgeBudgetOptions {
   readonly tools?: readonly unknown[]
   /** Override the default attempt ceiling (used when a preceding tool step already burned attempt 1). */
   readonly maxAttempts?: number
+  /**
+   * Model-hidden session metadata for provider routing/cache affinity. Judges use
+   * a run-scoped synthetic id, never the main conversation's session id.
+   */
+  readonly sessionId?: string
 }
 
 /** What one route returned: the reply (or its decode), or the classified reason. */
@@ -166,6 +239,8 @@ export type JudgeRouteResult<T> =
     readonly code?: string
     readonly model: string
     readonly attempts: number
+    /** Usage actually reported by any attempts before the failure, when available. */
+    readonly usage?: JudgeUsage
     /** Which budget expired, when `code === 'TIMEOUT'`; callers word it their way. */
     readonly timeoutMs?: number
     readonly downgraded?: JudgeDowngrade
@@ -362,7 +437,7 @@ export async function callJudgeRoute<T>(request: JudgeRequest<T>): Promise<Judge
   let failure = unparseable
   let code: string | undefined
   let downgraded: JudgeDowngrade | undefined
-  let usage: JudgeUsage = { inputTokens: 0, outputTokens: 0 }
+  let usage: JudgeUsage = judgeUsageOf(undefined)
   let attempts = 0
   let timeoutMs: number | undefined
   const maxAttempts = request.maxAttempts === undefined
@@ -397,6 +472,7 @@ export async function callJudgeRoute<T>(request: JudgeRequest<T>): Promise<Judge
         system: request.system,
         messages: request.messages,
         tools: request.tools ?? [],
+        ...(request.sessionId === undefined ? {} : { sessionId: request.sessionId }),
       })
       iterator = stream[Symbol.asyncIterator]()
       for (;;) {
@@ -406,10 +482,7 @@ export async function callJudgeRoute<T>(request: JudgeRequest<T>): Promise<Judge
         clock.armIdle()
         assembler.push(step.value as never)
       }
-      usage = {
-        inputTokens: assembler.usage?.inputTokens ?? 0,
-        outputTokens: assembler.usage?.outputTokens ?? 0,
-      }
+      usage = addJudgeUsage(usage, judgeUsageOf(assembler.usage)) ?? usage
       if (clock.expired() !== undefined) {
         // A provider may end the stream with `aborted` after the deadline; the
         // budget that actually ran out is the fact worth reporting.
@@ -493,6 +566,10 @@ export async function callJudgeRoute<T>(request: JudgeRequest<T>): Promise<Judge
     ...(code === undefined ? {} : { code }),
     model,
     attempts,
+    ...(usage.inputTokens === 0 && usage.outputTokens === 0
+      && usage.cacheReadTokens === undefined && usage.cacheWriteTokens === undefined
+      ? {}
+      : { usage }),
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
     ...(downgraded === undefined ? {} : { downgraded }),
   }

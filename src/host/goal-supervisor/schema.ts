@@ -290,6 +290,19 @@ export interface JudgeRecord {
   readonly path: 'primary' | 'fallback'
 }
 
+/**
+ * Cache-aware usage of one auxiliary model call (review panel, adjudicator,
+ * visual witness). Cache buckets stay separate like the host usage; older
+ * ledgers omit the whole field.
+ */
+export interface ModelUsageRecord {
+  readonly inputTokens: number
+  readonly outputTokens: number
+  readonly cacheReadTokens?: number
+  readonly cacheWriteTokens?: number
+  readonly totalTokens?: number
+}
+
 /** 一条子代理记录的生命周期位置。 */
 export type SubagentStatus = 'running' | 'settled' | 'disposed'
 
@@ -837,7 +850,7 @@ export type GuardEvent =
   | { readonly type: 'eval.fallback'; readonly at: number; readonly role: 'evaluator' | 'milestone' | 'progress'; readonly from: string; readonly to: string; readonly code: string }
   | { readonly type: 'executor.switched'; readonly at: number; readonly from: string; readonly to: string; readonly reason: string }
   | { readonly type: 'evaluator.switched'; readonly at: number; readonly from: string; readonly to: string; readonly reason: string }
-  | { readonly type: 'visual.witness'; readonly at: number; readonly taskId: string; readonly model: string; readonly images: readonly { readonly path: string; readonly sha256: string }[]; readonly result: 'ok' | 'unavailable'; readonly findings: number; readonly reason?: string; readonly artifact?: string }
+  | { readonly type: 'visual.witness'; readonly at: number; readonly taskId: string; readonly model: string; readonly images: readonly { readonly path: string; readonly sha256: string }[]; readonly result: 'ok' | 'unavailable'; readonly findings: number; readonly reason?: string; readonly artifact?: string; readonly usage?: ModelUsageRecord }
   /**
    * `final` marks the closing acceptance review, whose `round` is the COMPLETED
    * TASK COUNT and therefore collides with the periodic round of the same number
@@ -856,6 +869,8 @@ export type GuardEvent =
     readonly final?: boolean
     /** 这次判定由哪个模型做；旧台账没有这一位 = 未记录。 */
     readonly judgedBy?: JudgeRecord
+    /** 这次审阅（审阅者+裁决者+视觉取证）的累计用量；旧台账没有这一位。 */
+    readonly usage?: ModelUsageRecord
   }
   /** 里程碑审阅打回后自动返工：同一轮的第 N 次，交给主会话修复后续审。 */
   | {

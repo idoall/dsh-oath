@@ -12,6 +12,7 @@ import { GUARD_SCHEMA_VERSION, type GuardState, type GuardTask } from '../../src
 import { guardHashOf, prepareGuardRun } from '../../src/host/goal-supervisor/create'
 import {
   attachSupervisor, forgetSessionAttachments, supervisorRoundOverrideText,
+  SUPERVISOR_ROUND_REMINDER_TEXT, SUPERVISOR_RULE_ORDER, SUPERVISOR_RULE_SECTION_NAME,
 } from '../../src/host/goal-supervisor/attach'
 import { RUNTIME_ANCHOR_NAME, RUNTIME_ANCHOR_ORDER } from '../../src/shared/redline-carrier'
 
@@ -694,11 +695,14 @@ async function preStep(mounted: MountedRun, messages: readonly unknown[], next: 
 describe('goal-supervisor frozen card is a prompt section', () => {
   test('the mount registers the card as a systemPrompt SECTION with its full text', async () => {
     const mounted = await mountRun()
-    assert.deepEqual(mounted.sections.map(item => item.name), [RUNTIME_ANCHOR_NAME])
-    assert.deepEqual(mounted.sections.map(item => item.order), [RUNTIME_ANCHOR_ORDER])
+    assert.deepEqual(mounted.sections.map(item => item.name), [RUNTIME_ANCHOR_NAME, SUPERVISOR_RULE_SECTION_NAME])
+    assert.deepEqual(mounted.sections.map(item => item.order), [RUNTIME_ANCHOR_ORDER, SUPERVISOR_RULE_ORDER])
     assert.equal(mounted.sections[0]?.interpolate, false)
     const card = textOf(mounted.sections[0]!)
     assert.equal(card, expectedCard('把目标漂移修好', '所有任务 DONE', '主会话只规划/分派/审查'))
+    assert.equal(mounted.sections[1]?.interpolate, false)
+    assert.equal(textOf(mounted.sections[1]!), supervisorRoundOverrideText(),
+      'the supervision rule lives in its own static section, never repeated per round')
   })
 
   test('a rebuilt prompt re-renders the same card bytes, and a task switch does not touch them', async () => {
@@ -814,16 +818,14 @@ describe('goal-supervisor pre-step round override (v2: static text)', () => {
     assert.equal(validReservation(naive, claim), false, 'rewriting the round message breaks validReservation')
     const appended = decision.messages[2] as StepMessage
     assert.deepEqual(appended.source, { kind: 'user' }, 'the override never forges a goal source')
-    // The override is the module's own text, byte for byte: no per-round state.
-    assert.equal(messageText(appended), supervisorRoundOverrideText())
-    assert.match(messageText(appended), /<supervisor_round_override>/)
-    assert.match(messageText(appended), /<\/supervisor_round_override>/)
-    // Plain words only: the main session is told its job, not an internal name.
+    // The full rule is the static system section; a goal round only appends one
+    // short reminder (byte-identical, so the prompt prefix stays reusable).
+    assert.equal(messageText(appended), SUPERVISOR_ROUND_REMINDER_TEXT)
+    assert.match(messageText(appended), /【督导提醒】/)
     assert.match(messageText(appended), /督导托管/)
-    assert.match(messageText(appended), /只规划|职责/)
-    assert.doesNotMatch(messageText(appended), /scope/i, 'no internal vocabulary in the round override')
+    assert.doesNotMatch(messageText(appended), /<supervisor_round_override>/, 'no full rule repeated per round')
     assert.match(messageText(appended), /update_goal\(complete\)/)
-    assert.doesNotMatch(messageText(appended), /当前任务：T\d/, 'the task table stays out of the round override')
+    assert.doesNotMatch(messageText(appended), /当前任务：T\d/, 'the task table stays out of the round reminder')
   })
 
   test('several goal rounds all survive and only one override is appended', async () => {
@@ -839,9 +841,9 @@ describe('goal-supervisor pre-step round override (v2: static text)', () => {
     assert.ok(isDeepStrictEqual(decision.messages.slice(0, 3), messages), 'every round is untouched')
     assert.equal(decision.messages[0], first)
     assert.equal(decision.messages[2], second)
-    const overrides = decision.messages.filter(message => messageText(message).includes('<supervisor_round_override>'))
-    assert.equal(overrides.length, 1, 'one override, not one per round')
-    assert.equal(decision.messages[3], overrides[0], 'the override is the LAST message')
+    const overrides = decision.messages.filter(message => messageText(message) === SUPERVISOR_ROUND_REMINDER_TEXT)
+    assert.equal(overrides.length, 1, 'one reminder, not one per round')
+    assert.equal(decision.messages[3], overrides[0], 'the reminder is the LAST message')
   })
 
   test('without a goal round the pre-step appends nothing and audits nothing', async () => {

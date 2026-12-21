@@ -25,6 +25,7 @@ import type {
   SupervisorBlockingReview,
   SupervisorCompletionSession,
   SupervisorCompletionSummary,
+  SupervisorCompletionUsage,
   SupervisorReviewFinding,
   SupervisorSummary,
 } from '../shared/redline-supervisor'
@@ -395,6 +396,26 @@ function completionSessionOf(raw: unknown): SupervisorCompletionSession | undefi
   }
 }
 
+/** Strictly parse the optional judge/visual usage block; invalid = the block is dropped. */
+function completionUsageOf(raw: unknown): SupervisorCompletionUsage | undefined {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const bag = raw as Record<string, unknown>
+  const input = completionNumberOf(bag, 'inputTokens', true)
+  const output = completionNumberOf(bag, 'outputTokens', true)
+  const cacheRead = completionNumberOf(bag, 'cacheReadTokens', false)
+  const cacheWrite = completionNumberOf(bag, 'cacheWriteTokens', false)
+  const total = completionNumberOf(bag, 'totalTokens', false)
+  if (!input.ok || input.value === undefined || !output.ok || output.value === undefined
+    || !cacheRead.ok || !cacheWrite.ok || !total.ok) return undefined
+  return {
+    inputTokens: input.value,
+    outputTokens: output.value,
+    cacheReadTokens: cacheRead.value ?? 0,
+    cacheWriteTokens: cacheWrite.value ?? 0,
+    totalTokens: total.value ?? input.value + output.value + (cacheRead.value ?? 0) + (cacheWrite.value ?? 0),
+  }
+}
+
 /**
  * 任务完成汇总的线形状：严格逐字段证明；任何非法值都整块丢弃，绝不半渲染。
  *
@@ -442,6 +463,7 @@ function completionSummaryOf(raw: unknown): SupervisorCompletionSummary | undefi
     }
     missingSessions = ids
   }
+  const judgeUsage = completionUsageOf(bag.judgeUsage)
   return {
     elapsedMs: elapsedMs.value,
     createdAt: createdAt.value,
@@ -451,6 +473,7 @@ function completionSummaryOf(raw: unknown): SupervisorCompletionSummary | undefi
     ...(cacheReadTokens.value === undefined ? {} : { cacheReadTokens: cacheReadTokens.value }),
     ...(cacheWriteTokens.value === undefined ? {} : { cacheWriteTokens: cacheWriteTokens.value }),
     ...(totalTokens.value === undefined ? {} : { totalTokens: totalTokens.value }),
+    ...(judgeUsage === undefined ? {} : { judgeUsage }),
     complete: bag.complete,
     ...(missingSessions === undefined ? {} : { missingSessions }),
     sessions,
@@ -608,44 +631,6 @@ export async function switchSupervisor(
 
 export async function rollbackSupervisor(sessionId: string, runId: string): Promise<RedlineResult<SupervisorStatusSummary | null>> {
   return await supervisorReply({ op: 'guard.rollback', sessionId, runId, confirm: 'rollback' })
-}
-
-/** The clean command session a handoff created (same run, same worktree). */
-export interface SupervisorBreatheResult {
-  readonly sessionId: string
-  readonly runId: string
-  /** True when the run was already bound to this target: nothing was created. */
-  readonly reused?: boolean
-}
-
-/**
- * Hand the run to a clean command session without touching the ledger.
- *
- * The answer names the NEW session; the caller jumps there. `reused` is the
- * idempotent answer a double click gets: the run was already bound, so no
- * second session (and no second worktree) exists.
- */
-export async function breatheSupervisor(
-  sessionId: string,
-  runId: string,
-): Promise<RedlineResult<SupervisorBreatheResult>> {
-  const answer = await call<unknown>({ op: 'guard.breathe', sessionId, runId })
-  if (!answer.ok) return answer
-  const value = answer.value !== null && typeof answer.value === 'object'
-    ? answer.value as Record<string, unknown>
-    : {}
-  const started = typeof value.sessionId === 'string' ? value.sessionId.trim() : ''
-  if (started === '') {
-    return { ok: false, code: REDLINE_ERROR.internal, message: 'guard.breathe returned no session id' }
-  }
-  return {
-    ok: true,
-    value: {
-      sessionId: started,
-      runId: typeof value.runId === 'string' && value.runId !== '' ? value.runId : runId,
-      ...(value.reused === true ? { reused: true } : {}),
-    },
-  }
 }
 
 /** One non-empty string, or `undefined` — the shape every optional wire key uses. */

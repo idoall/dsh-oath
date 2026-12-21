@@ -13,6 +13,7 @@
 import type {
   SupervisorCompletionSession,
   SupervisorCompletionSummary,
+  SupervisorCompletionUsage,
 } from '../../shared/redline-supervisor'
 import type { GuardState, SupervisorSubagent } from './schema'
 import { SUBAGENT_PURPOSE_UNREPORTED } from './subagent-ledger'
@@ -32,6 +33,11 @@ export interface CompletionSummaryInput {
   readonly rootSessionId: string
   /** 宿主 Context；缺省表示没有可读会话投影的来源，不计算。 */
   readonly ctx: unknown
+  /**
+   * 可选：已读出的 state.jsonl 事件。用于把审阅/裁决/视觉取证的用量
+   * （独立于会话时间线）并入完成汇总；旧调用不传时这一项缺席。
+   */
+  readonly events?: readonly unknown[]
 }
 
 interface TokenUsage {
@@ -80,6 +86,49 @@ function textOf(value: unknown): string | undefined {
 
 function nonNegativeOf(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
+}
+
+/**
+ * Sum judge/visual usage from `review.milestone` events (the review total
+ * already includes its visual witnesses, so `visual.witness` rows are not
+ * added again). Malformed rows are skipped, never turned into fabricated 0s.
+ */
+export function judgeUsageOfEvents(events: readonly unknown[] | undefined): SupervisorCompletionUsage | undefined {
+  if (events === undefined || events.length === 0) return undefined
+  let input = 0
+  let output = 0
+  let cacheRead = 0
+  let cacheWrite = 0
+  let total = 0
+  let found = false
+  for (const raw of events) {
+    const row = recordOf(raw)
+    if (row === null || row.type !== 'review.milestone') continue
+    const usage = recordOf(row.usage)
+    if (usage === null) continue
+    const ni = nonNegativeOf(usage.inputTokens)
+    const no = nonNegativeOf(usage.outputTokens)
+    const nr = usage.cacheReadTokens === undefined ? 0 : nonNegativeOf(usage.cacheReadTokens)
+    const nw = usage.cacheWriteTokens === undefined ? 0 : nonNegativeOf(usage.cacheWriteTokens)
+    const nt = usage.totalTokens === undefined ? undefined : nonNegativeOf(usage.totalTokens)
+    if (ni === undefined || no === undefined || nr === undefined || nw === undefined
+      || (usage.totalTokens !== undefined && nt === undefined)) continue
+    input += ni
+    output += no
+    cacheRead += nr
+    cacheWrite += nw
+    total += nt ?? ni + no + nr + nw
+    found = true
+  }
+  if (!found) return undefined
+  return { inputTokens: input, outputTokens: output, cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite, totalTokens: total }
+}
+
+function judgeUsageSignatureOf(events: readonly unknown[] | undefined): string {
+  const usage = judgeUsageOfEvents(events)
+  return usage === undefined
+    ? ''
+    : [usage.inputTokens, usage.outputTokens, usage.cacheReadTokens, usage.cacheWriteTokens, usage.totalTokens].join(',')
 }
 
 /** 从宿主 ctx 上安全地取一个服务（get 可能缺失或抛错）。 */
@@ -250,7 +299,7 @@ function cacheKeyOf(input: CompletionSummaryInput, createdAt: number, completedA
     })
     .join('|')
   const runId = textOf(propOf(recordOf(state), 'runId')) ?? ''
-  return [input.rootSessionId, runId, String(createdAt), String(completedAt), ledger].join('\u0000')
+  return [input.rootSessionId, runId, String(createdAt), String(completedAt), ledger, judgeUsageSignatureOf(input.events)].join('\u0000')
 }
 
 /** 计算一次完成汇总（带按 ctx 隔离的小型缓存）。非 completed / 无 ctx 返回 undefined。 */
@@ -380,6 +429,7 @@ export async function completionSummaryOf(input: CompletionSummaryInput): Promis
   const cacheReadTokens = sumOf(row => row.cacheReadTokens)
   const cacheWriteTokens = sumOf(row => row.cacheWriteTokens)
   const totalTokens = sumOf(row => row.totalTokens)
+  const judgeUsage = judgeUsageOfEvents(input.events)
   const summary: SupervisorCompletionSummary = {
     elapsedMs,
     createdAt,
@@ -389,6 +439,7 @@ export async function completionSummaryOf(input: CompletionSummaryInput): Promis
     ...(cacheReadTokens === undefined ? {} : { cacheReadTokens }),
     ...(cacheWriteTokens === undefined ? {} : { cacheWriteTokens }),
     ...(totalTokens === undefined ? {} : { totalTokens }),
+    ...(judgeUsage === undefined ? {} : { judgeUsage }),
     complete: sessions.every(row => row.tokensAvailable),
     ...(missingSessions.length === 0 ? {} : { missingSessions }),
     sessions,

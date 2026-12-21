@@ -20,7 +20,7 @@
 import { createElement as h } from 'react'
 import { DICT_EN, DICT_ZH } from './i18n'
 import { makeSupervisorDock } from './components/supervisorDock'
-import { openFileVia, openSessionVia, type ClientCtx } from './services'
+import { openFileVia, type ClientCtx } from './services'
 import { makeHandoffActionCard } from './components/handoffActionCard'
 import { SUPERVISED_HANDOFF_ACTION } from '../shared/redline-action-card'
 import { makeViewKit } from './viewkit'
@@ -65,8 +65,6 @@ function apply(ctx: ClientCtx): void {
   const openPath = openFileVia(ctx)
   const SupervisorDock = makeSupervisorDock(kit, {
     ...(openPath === undefined ? {} : { openPath }),
-    // WP2：会话接力成功后跳到新会话（旧状态卡独有能力的 Dock 承接）。
-    openSession: (sessionId) => { openSessionVia(ctx, sessionId) },
   })
   ctx.slots.inject('conversation.input.dock', () => {
     return ctx.slots.register(

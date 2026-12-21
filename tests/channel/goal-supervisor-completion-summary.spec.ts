@@ -20,6 +20,7 @@ import { findSupervisorRun } from '../../src/host/goal-supervisor/status'
 import {
   clearCompletionSummaryCache,
   completionSummaryOf,
+  judgeUsageOfEvents,
   tokensOfTimeline,
 } from '../../src/host/goal-supervisor/completion-summary'
 import {
@@ -486,5 +487,47 @@ describe('findSupervisorRun completion summary integration', () => {
     const active = await findSupervisorRun(cwd, 'sess-active', undefined, undefined, ctx)
     assert.equal(active?.status, 'active')
     assert.equal('completionSummary' in (active as object), false)
+  })
+
+  test('judge usage is summed from review.milestone events, skips malformed rows, and invalidates the summary cache', async () => {
+    const cwd = await mkdtemp(join(tmpdir(), 'guard-completion-judge-'))
+    roots.push(cwd)
+    await writeRun(cwd, completedState({ runId: 'r1' }), 'sess-done')
+    const ctx = fakeCtx({
+      observations: { 'sess-done': { timeline: timelineOf('m', { input: 11, output: 3, cacheRead: 5, cacheWrite: 2 }) } },
+      disposed: [],
+    })
+    const noEvents = await findSupervisorRun(cwd, 'sess-done', undefined, undefined, ctx)
+    assert.equal(noEvents?.completionSummary?.judgeUsage === undefined, true, 'no events means no fabricated judge usage')
+
+    const eventsPath = join(cwd, 'docs', 'guard', 'r1', 'state.jsonl')
+    const firstRows = [
+      {
+        type: 'review.milestone', at: 1, round: 1, verdict: 'pass',
+        usage: { inputTokens: 100, outputTokens: 20, cacheReadTokens: 300, cacheWriteTokens: 50, totalTokens: 470 },
+      },
+      { type: 'visual.witness', at: 2, usage: { inputTokens: 999, outputTokens: 999, totalTokens: 1998 } },
+      { type: 'review.milestone', at: 3, round: 2, verdict: 'pass', usage: { inputTokens: 'bad' } },
+      { type: 'review.milestone', at: 4, round: 3, verdict: 'pass', usage: { inputTokens: 10, outputTokens: 2, totalTokens: 12 } },
+    ]
+    await writeFile(eventsPath, firstRows.map(row => JSON.stringify(row)).join('\n') + '\n', 'utf8')
+    const withJudge = await findSupervisorRun(cwd, 'sess-done', undefined, undefined, ctx)
+    assert.deepEqual(withJudge?.completionSummary?.judgeUsage, {
+      inputTokens: 110, outputTokens: 22, cacheReadTokens: 300, cacheWriteTokens: 50, totalTokens: 482,
+    }, 'review.milestone rows are summed; visual.witness is not double-counted and malformed rows are skipped')
+
+    await writeFile(eventsPath, [
+      ...firstRows,
+      { type: 'review.milestone', at: 5, round: 4, verdict: 'pass', usage: { inputTokens: 8, outputTokens: 2, totalTokens: 10 } },
+    ].map(row => JSON.stringify(row)).join('\n') + '\n', 'utf8')
+    const afterAppend = await findSupervisorRun(cwd, 'sess-done', undefined, undefined, ctx)
+    assert.equal(afterAppend?.completionSummary?.judgeUsage?.totalTokens, 492,
+      'the summary cache key includes judge usage so appended review events are visible')
+  })
+
+  test('judgeUsageOfEvents rejects non-event rows and never invents zeros without a review row', () => {
+    assert.equal(judgeUsageOfEvents(undefined), undefined)
+    assert.equal(judgeUsageOfEvents([{ type: 'visual.witness', usage: { inputTokens: 1, outputTokens: 1 } }]), undefined)
+    assert.equal(judgeUsageOfEvents([{ type: 'review.milestone', usage: { inputTokens: -1 } }]), undefined)
   })
 })

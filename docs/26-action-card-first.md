@@ -953,10 +953,22 @@ F28b 是改写，不增条数）。
 - **客户端入口只剩四件事**（`src/client/index.ts`）：
   1. 双语词典注册（locale 命名空间 `dsh-oath`，`DICT_ZH` / `DICT_EN`）；
   2. `makeViewKit` 共享视图工具；
-  3. `SupervisorDock` 挂载在 `conversation.input.dock`（id `redline-supervisor`）——承接原状态卡的督导能力：阻塞原因行、执行/评估模型切换、长跑会话接力、通用继续与回退、`hostGoal` / 暂停与恢复提示、动作失败错误提示、任务完成汇总与完工合并确认；
+  3. `SupervisorDock` 挂载在 `conversation.input.dock`（id `redline-supervisor`）——承接原状态卡的督导能力：阻塞原因行、执行/评估模型切换、通用继续与回退、`hostGoal` / 暂停与恢复提示、动作失败错误提示、任务完成汇总与完工合并确认；
   4. 可选的 `actionCards` 注入：`makeHandoffActionCard` 注册督导交接卡片（`SUPERVISED_HANDOFF_ACTION`），对话内可直接预检并创建 L2 会话。
 - **已删除的入口与实现**：顶部 `conversation.view` tab、右侧栏 `sidebar.right.pane.tab`、回复跳转 `conversation.chat.assistant-actions`、`/redline` 斜杠命令与 `conversation.input.overlay` 浮层、旧弹窗确认框、5 项面板偏好设置卡（`settingsCard` / `settings` / `settingsJump`）、旧面板组件/控制器/样式表。入口不再含任何旧 slot 或设置卡注册；`tests/client/index.spec.ts` 与 `scripts/namespace-contract.mjs` 都有负向防回流守卫。
 - **诊断模块解耦保留**：`src/client/redlineDiagnostics.ts`、`src/client/components/diagnostics.tsx`、`src/client/styles/diagnostics.css` 与宿主诊断模块保留；诊断卡/Hook 不再依赖 `DraftTable` / `useRedlineDrafts` / `readTurnState` 或旧面板，`diagnostic.read` 可选返回 `overriddenKeys` / `turnOpen`。**本轮不新建临时诊断 UI 入口**，诊断卡等待后续独立入口挂载；详见 [docs/19](<19-context-diagnostics-v1.md>)。
 - **宿主兼容壳保留**：`src/host/**` 的诊断/督导/Action Card/排期/投影/草稿/载体 RPC 与 `node.read` 均保留（旧浏览器 bundle 仍可调用；`host/config.ts` 的 5 个偏好字段保留兼容定义）；`diagnostic` 契约只做 additive 增强，客户端解析器兼容缺省字段的老宿主。
 - **门禁与文档同步**：`scripts/namespace-contract.mjs` 断言客户端注册 id 仍为 `redline*` 且 4 个旧面板 slot 不再注册；`scripts/css-closure.mjs` 的旧面板标记类白名单清零但核心闭包不弱化；`scripts/check-release-ready.mjs` 递归扫描 `src/client` 全部 `.ts/.tsx` 的临时探针；`scripts/i18n-orphans.mjs` 零孤儿；README 与用户指南删除旧入口指引并改述 SupervisorDock / Action Card / 诊断模块现状。
 - **自动化与人工验收口径不变**：本仓库的自动化门禁与测试已覆盖上述契约；生产 `dsh web` 没有在此轮重启，人工视觉/真机验收仍未发生，不声称已通过。
+
+## 二十五、去掉会话接力，围绕前缀缓存与可观测性收敛（2026-12-21）
+
+> 本节记录 2026-12-21 的决定：**会话接力（`guard.breathe` / Session Relay）整条链路删除**，不再保留隐藏入口或兼容分支。
+
+- **为什么删会话接力**：换一个新会话并不会继承 provider 的提示词前缀缓存，旧会话已有的长历史也不会因为换座位而变成更便宜的计费；它多出建会话、交接、回滚与双份卡片维护，收益只剩“清空旧历史”。现在改为保住可缓存前缀，并在宿主压缩后补一条短的当前任务指针，同时完成汇总直接显示缓存命中率，让“到底省没省”可验证。
+- **删除范围**：宿主 carrier RPC 与通道 `guard.breathe`、客户端 Dock/状态卡按钮与二次确认文案、`supervisor.breathe*` 词典、旧测试与当前文档中的操作指引一并删除；历史发布记录不改写。
+- **静态规则进系统提示词**：督导完整规则改挂独立 `systemPrompt.section`（`dsh-oath:supervisor-rule`），每轮 goal 续轮只追加一行短提醒（宿主无 section 面时仍退回完整规则，fail-closed）。
+- **压缩后补指针**：监听主会话无错误的 `compaction/end`，在运行仍活跃且存在在途任务时追加一条短的当前任务指针（任务、验收、写域、探针与证据路径）。
+- **判官前缀共享与节奏**：审阅者与裁决者共用系统提示词与有序材料前缀，角色指令移到末条用户消息；严格模式先跑第 1 位暖前缀，再并行第 2/3 位；里程碑、视觉取证与预检调用带稳定合成 `sessionId`。
+- **用量可观测**：`review.milestone` / `visual.witness` 事件记录未缓存输入、输出、缓存读、缓存写；里程碑报告、预检明细与完成汇总展示缓存命中率及审阅/裁决/视觉取证合计 Token。
+- **短目标指引**：正常单任务、无引入声明、无隔离工作树走非严格模式（首位审阅者 pass 即结束）；多任务 / 引入声明 / 隔离工作树由宿主强制严格模式；极小改动直接用原生 DSH。

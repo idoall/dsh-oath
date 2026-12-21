@@ -1,4 +1,4 @@
-// U18 · 督导状态卡共享控件（分类修复行 / 换气按钮）与 WP2 共享督导链路守卫 —— 真 React + jsdom。
+// U18 · 督导状态卡共享控件（分类修复行）与 WP2 共享督导链路守卫 —— 真 React + jsdom。
 //
 // 旧面板迁移弹窗（childCard.tsx）的档位/体检/探针用例已随 WP3 旧面板下线删除；
 // 本文件保留的均为幸存 supervisorControls / supervisorDock 的行为与接线守卫。
@@ -9,13 +9,13 @@ import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import {
-  canBreatheSupervisor, SupervisorBlockRow, SupervisorBreatheButton,
+  SupervisorBlockRow,
 } from '../../src/client/components/supervisorControls'
 import type { SupervisorBlockCategory, SupervisorStatusSummary } from '../../src/client/redlineChannel'
 import { makeSupervisorDock } from '../../src/client/components/supervisorDock'
 import { importBindingsFrom } from '../helpers/sourceGuard'
-import { DICT_EN, DICT_ZH } from '../../src/client/i18n'
-import { click, makeKit, mount, query, queryAll, text } from '../client/helpers/kit'
+import { DICT_EN } from '../../src/client/i18n'
+import { makeKit, mount, query, queryAll, text } from '../client/helpers/kit'
 
 const kit = makeKit()
 const t = kit.t
@@ -81,11 +81,11 @@ describe('U18 · 负例与红线', () => {
       assert.ok(!/from\s+'[^']*\/host\//.test(body), file + ' 不许 import src/host')
       assert.ok(!/from\s+'\.\.\/\.\.\/host/.test(body), file + ' 不许 import src/host')
     }
-    // Dock 必须真的从共享控件模块运行时导入分类修复行/换气按钮（注释与字符串不算）。
+    // Dock 必须真的从共享控件模块运行时导入分类修复行（注释与字符串不算）。
     const dockPath = join(process.cwd(), 'src/client/components/supervisorDock.tsx')
     const controlsPath = join(process.cwd(), 'src/client/components/supervisorControls.tsx')
     const bindings = importBindingsFrom(readFileSync(dockPath, 'utf8'), dockPath, controlsPath)
-    for (const symbol of ['SupervisorBlockRow', 'SupervisorBreatheButton']) {
+    for (const symbol of ['SupervisorBlockRow']) {
       assert.ok(
         bindings.some(binding => binding.importedName === symbol && !binding.typeOnly),
         'Dock 必须从 supervisorControls 导入 ' + symbol,
@@ -139,45 +139,5 @@ describe('U18 · 负例与红线', () => {
       assert.equal(switched.length, 1, '分类修复行必须派发 guard.switch')
       assert.deepEqual(switched[0], { runId: '20261218-guard-chain', role: 'evaluator', resume: true })
     } finally { await m.unmount() }
-  })
-
-  test('换气按钮：两次确认、忙/停用不可点，中英文文案齐全', async () => {
-    let clicks = 0
-    const on = (): void => { clicks += 1 }
-    const mounted = await mount(h(SupervisorBreatheButton, { t, armed: false, onClick: on }))
-    const button = query<HTMLButtonElement>(mounted.container, '[data-redline-supervisor-breathe]')
-    assert.ok(text(mounted.container).includes(DICT_EN['supervisor.breathe']))
-    assert.equal(button.disabled, false)
-    await click(button)
-    assert.equal(clicks, 1)
-    await mounted.update(h(SupervisorBreatheButton, { t, armed: true, onClick: on }))
-    assert.ok(text(mounted.container).includes(DICT_EN['supervisor.breatheArmed']), '第二次点击前要变成确认文案')
-    await mounted.unmount()
-
-    const busy = await mount(h(SupervisorBreatheButton, { t, armed: false, busy: true }))
-    assert.equal(query<HTMLButtonElement>(busy.container, '[data-redline-supervisor-breathe]').disabled, true)
-    await busy.unmount()
-    const stopped = await mount(h(SupervisorBreatheButton, { t, armed: false, disabled: true }))
-    assert.equal(query<HTMLButtonElement>(stopped.container, '[data-redline-supervisor-breathe]').disabled, true)
-    await stopped.unmount()
-
-    // The two dictionaries document one product: both languages must carry the
-    // handoff copy, and it must say the run/worktree survive.
-  assert.ok((DICT_ZH['supervisor.breathe'] ?? '').includes('会话接力'))
-    assert.match(DICT_ZH['supervisor.breatheArmed'] ?? '', /runId/)
-    assert.match(DICT_ZH['supervisor.breatheArmed'] ?? '', /工作树/)
-    assert.match(DICT_EN['supervisor.breatheArmed'] ?? '', /same run/)
-  assert.equal(DICT_ZH['supervisor.breatheFailed'], '会话接力失败')
-  })
-
-  test('换气入口只在可交接的运行上出现：L1/失败/阻塞/工作树缺失都不给按钮', () => {
-    const running = { status: 'active' as const, phase: 'running' as const }
-    assert.equal(canBreatheSupervisor(running, false), true)
-    assert.equal(canBreatheSupervisor(running, true), false, 'L1 has no runId to hand over')
-    assert.equal(canBreatheSupervisor({ ...running, phase: 'setup-failed' }, false), false)
-    assert.equal(canBreatheSupervisor({ ...running, blockedReason: '评估器不可用' }, false), false)
-    assert.equal(canBreatheSupervisor({ ...running, worktreeMissing: true }, false), false)
-    assert.equal(canBreatheSupervisor({ ...running, status: 'completed' }, false), false)
-    assert.equal(canBreatheSupervisor({ ...running, status: 'blocked' }, false), false)
   })
 })

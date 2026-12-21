@@ -282,20 +282,20 @@ describe('symbol-index: anchored line evidence (1-based, closed interval)', () =
     assert.equal(top.depth, 0)
     assert.equal(top.exported, true)
     assert.equal(top.container, null)
-    assert.equal(top.startLine, 149)
-    assert.equal(top.endLine, 996)
+    assert.equal(top.startLine, 142)
+    assert.equal(top.endLine, 950)
 
     const handler = symbolNamed(report, 'runDockWrite')
     assert.equal(handler.kind, 'nested-const')
     assert.equal(handler.depth, 1)
     assert.equal(handler.nested, true)
     assert.equal(handler.container, 'makeSupervisorDock')
-    assert.equal(handler.startLine, 310)
-    assert.equal(handler.endLine, 371)
+    assert.equal(handler.startLine, 299)
+    assert.equal(handler.endLine, 360)
 
     const depthTwoAnchors: Array<[string, number, number]> = [
-      ['stillOwns', 329, 332],
-      ['fail', 333, 335],
+      ['stillOwns', 318, 321],
+      ['fail', 322, 324],
     ]
     for (const [name, startLine, endLine] of depthTwoAnchors) {
       const row = symbolNamed(report, name)

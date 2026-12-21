@@ -765,6 +765,7 @@ export async function findSupervisorRun(
     state,
     rootSessionId: textOf(run.meta.sessionId) ?? sessionId,
     ctx,
+    events,
   }).catch(() => undefined)
   return completionSummary === undefined ? withTargets : { ...withTargets, completionSummary }
 }

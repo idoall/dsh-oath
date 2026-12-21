@@ -319,73 +319,6 @@ describe('WP2 · Dock 补齐旧状态卡督导能力', () => {
     } finally { await down.unmount() }
   })
 
-  test('换气：两次确认、成功后清卡片并跳新会话；失败保留卡片并显示本地化原因；不可交接的运行不渲染', async () => {
-    const calls: { sessionId: string; runId: string }[] = []
-    const opened: string[] = []
-    const active = summaryOf({ status: 'active', phase: 'running' })
-    const m = await mountDock(active, {
-      breatheSupervisor: async (sessionId, runId) => {
-        calls.push({ sessionId, runId })
-        return { ok: true, value: { sessionId: 'sess-new', runId } }
-      },
-      openSession: (sessionId: string) => { opened.push(sessionId) },
-    })
-    await expand(m)
-    try {
-      const btn = (): HTMLButtonElement => query<HTMLButtonElement>(m.container, '[data-redline-supervisor-breathe]')
-      assert.equal(text(btn()), DICT_EN['supervisor.breathe'])
-      await click(btn())
-      assert.equal(calls.length, 0, '第一次点击只武装')
-      assert.equal(text(btn()), DICT_EN['supervisor.breatheArmed'])
-      await click(btn())
-      await until(() => calls.length === 1, '换气请求没有发出')
-      assert.deepEqual(calls[0], { sessionId: 'sess-wp2', runId: 'run-wp2' })
-      await until(() => opened.includes('sess-new'), '换气成功后必须跳转到新会话')
-      await until(() => byAttr(m, '[data-redline-supervisor-dock="1"]') === null, '换气成功后旧卡片必须清空，避免旧轮询重画')
-    } finally { await m.unmount() }
-
-    const failed = await mountDock(active, {
-      breatheSupervisor: async () => ({ ok: false, code: 'redline/boom', message: 'boom detail' }),
-      openSession: () => { throw new Error('failure must not navigate') },
-    })
-    await expand(failed)
-    try {
-      const btn = (): HTMLButtonElement => query<HTMLButtonElement>(failed.container, '[data-redline-supervisor-breathe]')
-      await click(btn())
-      await click(btn())
-      const expected = DICT_EN['supervisor.actionFailedDetail']
-        .replace('{action}', DICT_EN['supervisor.breatheFailed'])
-        .replace('{reason}', 'boom detail')
-      await until(() => text(failed.container).includes(expected), `换气失败原因必须本地化：${expected}`)
-      assert.ok(byAttr(failed, '[data-redline-supervisor-dock="1"]') !== null, '失败时保留原卡片')
-      assert.equal(byAttr(failed, '[data-redline-supervisor-error="1"]') !== null, true)
-      assert.equal(text(byAttr(failed, '[data-redline-supervisor-breathe]') as HTMLElement), DICT_EN['supervisor.breathe'], '失败后武装态清零')
-    } finally { await failed.unmount() }
-
-    const negatives: Partial<SupervisorStatusSummary>[] = [
-      { runId: 'l1:x', guardTier: 'side-eval' },
-      { phase: 'setup-failed' },
-      { blockedReason: '评估器不可用' },
-      { worktreeMissing: true },
-      { status: 'completed', phase: 'completed' },
-      { status: 'blocked', phase: 'blocked' },
-    ]
-    for (const over of negatives) {
-      const s = summaryOf({ ...over, tasks: [{ id: 'T1', title: '一', status: 'TODO' }] })
-      const neg = await mountDock(s)
-      try {
-        await expand(neg)
-        assert.equal(neg.container.querySelector('[data-redline-supervisor-breathe]') === null, true, `不可交接的运行不得出现换气按钮: ${JSON.stringify(over)}`)
-      } finally { await neg.unmount() }
-    }
-
-    const down = await mountDock(summaryOf({ status: 'active', phase: 'running', agentLive: false }))
-    await expand(down)
-    try {
-      assert.equal(query<HTMLButtonElement>(down.container, '[data-redline-supervisor-breathe]').disabled, true, '未加载会话的换气按钮禁用')
-    } finally { await down.unmount() }
-  })
-
   test('通用回退：有已完成任务且工作树正常时两击确认发送 rollback；缺失/L1 不画；非审阅停机保留通用继续/回退；失败原因本地化且空消息只画一次标题', async () => {
     const calls: { sessionId: string; runId: string }[] = []
     const completed = summaryOf({
@@ -483,7 +416,7 @@ describe('WP2 · Dock 补齐旧状态卡督导能力', () => {
     } finally { await empty.unmount() }
   })
 
-  test('武装态与并发互斥：换气/回退/放行互斥，动作开始/快照/折叠清零；忙时入口拒绝；两挂载面共享锁', async () => {
+  test('武装态与并发互斥：回退/放行互斥，动作开始/快照/折叠清零；忙时入口拒绝；两挂载面共享锁', async () => {
     let active = summaryOf({
       status: 'active', phase: 'running',
       hostGoal: { phase: 'active', activation: 'disarmed' },
@@ -494,23 +427,14 @@ describe('WP2 · Dock 补齐旧状态卡督导能力', () => {
     })
     await expand(m)
     try {
-      const breatheBtn = (): HTMLButtonElement => query<HTMLButtonElement>(m.container, '[data-redline-supervisor-breathe]')
       const rollbackBtn = (): HTMLButtonElement => query<HTMLButtonElement>(m.container, '[data-redline-supervisor-rollback]')
       const resumeBtn = (): HTMLButtonElement => query<HTMLButtonElement>(m.container, '[data-redline-supervisor-resume]')
-      assert.ok(breatheBtn() !== null && rollbackBtn() !== null && resumeBtn() !== null)
-      await click(breatheBtn())
-      assert.equal(text(breatheBtn()), DICT_EN['supervisor.breatheArmed'])
+      assert.ok(rollbackBtn() !== null && resumeBtn() !== null)
       await click(rollbackBtn())
-      assert.equal(text(breatheBtn()), DICT_EN['supervisor.breathe'], '武装回退必须清掉换气确认态')
       assert.equal(text(rollbackBtn()), DICT_EN['supervisor.rollbackArmed'])
-      await click(breatheBtn())
-      assert.equal(text(rollbackBtn()), DICT_EN['supervisor.rollback'], '武装换气必须清掉回退确认态')
-      assert.equal(text(breatheBtn()), DICT_EN['supervisor.breatheArmed'])
       await click(resumeBtn())
       await until(() => resumes.length === 1, '继续请求没有发出')
-      assert.equal(text(breatheBtn()), DICT_EN['supervisor.breathe'], '动作开始后换气确认态清零')
       assert.equal(text(rollbackBtn()), DICT_EN['supervisor.rollback'], '动作开始后回退确认态清零')
-      await click(breatheBtn())
       await click(rollbackBtn())
       active = summaryOf({
         status: 'active', phase: 'running',
@@ -521,20 +445,19 @@ describe('WP2 · Dock 补齐旧状态卡督导能力', () => {
         document.dispatchEvent(new Event('visibilitychange'))
         await new Promise(resolve => setTimeout(resolve, 0))
       })
-      await until(() => text(breatheBtn()) === DICT_EN['supervisor.breathe'] && text(rollbackBtn()) === DICT_EN['supervisor.rollback'], '轮询新快照必须清零确认态')
+      await until(() => text(rollbackBtn()) === DICT_EN['supervisor.rollback'], '轮询新快照必须清零确认态')
       await click(rollbackBtn())
       await click(query<HTMLButtonElement>(m.container, '[data-redline-supervisor-dock-toggle="1"]'))
       await click(query<HTMLButtonElement>(m.container, '[data-redline-supervisor-dock-toggle="1"]'))
       assert.equal(text(rollbackBtn()), DICT_EN['supervisor.rollback'], '折叠/展开必须清零确认态')
-      await click(breatheBtn())
-      assert.equal(text(breatheBtn()), DICT_EN['supervisor.breatheArmed'])
+      await click(rollbackBtn())
+      assert.equal(text(rollbackBtn()), DICT_EN['supervisor.rollbackArmed'])
       let token: ReturnType<typeof startMergeAction> | null = null
       await act(async () => { token = startMergeAction('sess-wp2', 'run-wp2') })
-      await until(() => text(breatheBtn()) === DICT_EN['supervisor.breathe'], '另一挂载面开始动作必须同步清零武装态')
-      assert.equal(breatheBtn().disabled, true)
+      await until(() => text(rollbackBtn()) === DICT_EN['supervisor.rollback'], '另一挂载面开始动作必须同步清零武装态')
       assert.equal(rollbackBtn().disabled, true)
       await act(async () => { if (token !== null) endMergeAction(token) })
-      await until(() => breatheBtn().disabled === false && rollbackBtn().disabled === false, '结算后解除禁用')
+      await until(() => rollbackBtn().disabled === false, '结算后解除禁用')
     } finally { await m.unmount() }
 
     // 放行武装态同样受共享 action-start 清零，且忙碌时绕过 disabled 的点击被入口拒绝。
@@ -750,27 +673,6 @@ describe('WP2 · Dock 补齐旧状态卡督导能力', () => {
       await until(() => text(rejected.container).includes('reject-boom'), 'Promise reject 的非 Error 原因必须显示，不得变成空串')
       assert.ok(text(rejected.container).includes(expectedFor('supervisor.rollbackFailed', 'reject-boom')), 'Promise reject 原因必须本地化保留')
     } finally { await rejected.unmount() }
-  })
-
-  test('onAnswer 抛错：显示为动作错误、不当作成功，且写锁由 finally 释放', async () => {
-    const sessionId = 'sess-wp2-onanswer-throw'
-    const expected = DICT_EN['supervisor.actionFailedDetail']
-      .replace('{action}', DICT_EN['supervisor.breatheFailed'])
-      .replace('{reason}', 'navigation refused')
-    const breathe = await mountDock(summaryOf({ status: 'active', phase: 'running' }), {
-      breatheSupervisor: async (_sid, runId) => ({ ok: true, value: { sessionId: 'sess-new', runId } }),
-      openSession: () => { throw new Error('navigation refused') },
-    }, sessionId)
-    try {
-      await expand(breathe)
-      const btn = (): HTMLButtonElement => query<HTMLButtonElement>(breathe.container, '[data-redline-supervisor-breathe]')
-      await click(btn())
-      await click(btn())
-      await until(() => text(breathe.container).includes(expected), 'onAnswer 抛错必须显示为动作错误，不得吞掉或当作成功')
-      await until(() => mergeActionBusyOf(sessionId) === false, 'onAnswer 抛错后写锁必须由 finally 释放')
-      assert.equal(btn().disabled, false, '写锁释放后换气按钮恢复可用')
-      assert.equal(text(btn()), DICT_EN['supervisor.breathe'], '抛错后确认态已清零')
-    } finally { await breathe.unmount() }
   })
 
   test('模型目录竞态：run A 的迟到回包不得写回非阻塞 run B，B 不显示旧选择器且不可提交', async () => {

@@ -38,6 +38,7 @@ import {
 } from './goal-supervisor/run-location'
 import { probeEnv, shellishProbeArg } from './goal-supervisor/probes'
 import { parseGuardTier, type GuardTier } from '../shared/redline-guard-tier'
+import { judgeSessionIdOf, judgeUsageOf, type JudgeUsage } from './goal-supervisor/judge-runtime'
 import { GuardStore } from './goal-supervisor/store'
 import { isBroadScopePath, isSafeScopePath, normalizeScopePath } from './goal-supervisor/scope'
 import type { GuardState } from './goal-supervisor/schema'
@@ -496,6 +497,18 @@ function preflightRequestOf(call: RedlineCall): PreflightParse<PreflightRequest>
 interface PreflightPingResult {
   readonly ok: boolean
   readonly failure?: string
+  readonly usage?: JudgeUsage
+}
+
+/** Short cache-aware usage suffix for a preflight check detail (absent when the stream reported none). */
+function pingUsageNoteOf(usage: JudgeUsage | undefined): string {
+  if (usage === undefined) return ''
+  const cacheRead = usage.cacheReadTokens ?? 0
+  const cacheWrite = usage.cacheWriteTokens ?? 0
+  const prompt = usage.inputTokens + cacheRead + cacheWrite
+  const hit = prompt > 0 && usage.cacheReadTokens !== undefined ? ((cacheRead / prompt) * 100).toFixed(1) + '%' : '—'
+  return '（未缓存输入 ' + String(usage.inputTokens) + ' / 缓存读取 ' + String(cacheRead)
+    + ' / 缓存写入 ' + String(cacheWrite) + '；缓存命中率 ' + hit + '）'
 }
 
 interface PreflightLlmFace {
@@ -538,15 +551,25 @@ async function pingJudgeRoute(ctx: Context, route: PreflightRoute): Promise<Pref
       system: PREFLIGHT_PING_SYSTEM,
       messages: [{ role: 'user', content: [{ type: 'text', text: PREFLIGHT_PING_PROMPT }] }],
       tools: [],
+      sessionId: judgeSessionIdOf(route.provider + '/' + route.model, 'preflight'),
     })
     let text = ''
+    let usage: JudgeUsage | undefined
     const iterator = stream[Symbol.asyncIterator]()
     try {
       for (;;) {
         const step = await iterator.next()
         if (step.done === true) break
-        const chunk = step.value as { text?: unknown; block?: { type?: unknown; text?: unknown } } | null
+        const chunk = step.value as {
+          type?: unknown
+          text?: unknown
+          block?: { type?: unknown; text?: unknown }
+          usage?: unknown
+        } | null
         if (chunk === null || typeof chunk !== 'object') continue
+        if (chunk.type === 'usage' && chunk.usage !== null && typeof chunk.usage === 'object') {
+          usage = judgeUsageOf(chunk.usage)
+        }
         // A text delta and a finished text block both count; a reasoning-only
         // answer carries no JSON and must be reported as such, not as success.
         if (typeof chunk.text === 'string') text += chunk.text
@@ -556,11 +579,11 @@ async function pingJudgeRoute(ctx: Context, route: PreflightRoute): Promise<Pref
       try { void Promise.resolve(iterator.return?.()).catch(() => undefined) } catch { /* the classification below stands */ }
     }
     const trimmed = text.trim()
-    if (trimmed === '') return { ok: false, failure: '模型返回空响应（EMPTY_RESPONSE）' }
+    if (trimmed === '') return { ok: false, failure: '模型返回空响应（EMPTY_RESPONSE）', ...(usage === undefined ? {} : { usage }) }
     if (firstJsonObject(trimmed) === null) {
-      return { ok: false, failure: '模型没有返回可解析的 JSON：' + trimmed.slice(0, 120) }
+      return { ok: false, failure: '模型没有返回可解析的 JSON：' + trimmed.slice(0, 120), ...(usage === undefined ? {} : { usage }) }
     }
-    return { ok: true }
+    return { ok: true, ...(usage === undefined ? {} : { usage }) }
   }
   try {
     return await Promise.race([attempt(), deadline])
@@ -619,6 +642,7 @@ async function preflightModelCheck(
   const startedAt = Date.now()
   const pinged = await pingJudgeRoute(ctx, route)
   const elapsedMs = Math.max(0, Math.round(Date.now() - startedAt))
+  const usageNote = pingUsageNoteOf(pinged.usage)
   const label2 = route.reasoningEffort === undefined
     ? route.provider + '/' + route.model
     : route.provider + '/' + route.model + ' (' + route.reasoningEffort + ')'
@@ -627,7 +651,7 @@ async function preflightModelCheck(
       id,
       level: 'red',
       title,
-      detail: label2 + ' 最小 JSON 探活失败（' + String(elapsedMs) + ' ms）：' + (pinged.failure ?? '未知失败'),
+      detail: label2 + ' 最小 JSON 探活失败（' + String(elapsedMs) + ' ms）：' + (pinged.failure ?? '未知失败') + usageNote,
       fix: '换一个可用的评估模型，或配置评估回退模型后再发车',
       elapsedMs,
     }
@@ -638,12 +662,12 @@ async function preflightModelCheck(
       level: 'yellow',
       title,
       detail: label2 + ' 最小 JSON 探活耗时 ' + String(elapsedMs) + ' ms（> '
-        + String(PREFLIGHT_SLOW_ROUTE_MS) + ' ms），首轮判官很可能超时',
+        + String(PREFLIGHT_SLOW_ROUTE_MS) + ' ms），首轮判官很可能超时' + usageNote,
       fix: '换更快的模型，或下调评估 reasoning effort 以减少思考耗时',
       elapsedMs,
     }
   }
-  return { id, level: 'green', title, detail: label2 + ' 最小 JSON 探活成功（' + String(elapsedMs) + ' ms）', elapsedMs }
+  return { id, level: 'green', title, detail: label2 + ' 最小 JSON 探活成功（' + String(elapsedMs) + ' ms）' + usageNote, elapsedMs }
 }
 
 /**

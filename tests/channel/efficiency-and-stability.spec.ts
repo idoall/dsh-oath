@@ -162,7 +162,8 @@ describe('efficiency and stability regressions', () => {
             yield { type: 'text-delta', index: 0, text: body }
             yield { type: 'block-end', index: 0, block: { type: 'text', text: body } }
           }
-          if (system.includes('裁决者')) {
+          const tailText = JSON.stringify(messages.at(-1) ?? '')
+          if (tailText.includes('裁决者')) {
             yield* emitText('{"verdict":"pass","why":"探针通过"}')
             return
           }
@@ -189,14 +190,13 @@ describe('efficiency and stability regressions', () => {
     assert.ok(review !== null)
     assert.equal(review.verdict, 'pass')
     // Only 1 reviewer seat should have been re-run on p2 (not all 3!).
-    // The seat prompt is `<reviewer system>\n你是第 N 位审阅者。`; matching on
-    // `位审阅者` (not the reviewer system's own wording) keeps this filter stable
-    // when the acceptance prompt is reworded, and still excludes the adjudicator
-    // whose prompt says `里程碑裁决者`.
-    const p2ReviewerCalls = calls.filter(c => c.provider === 'p2' && c.system.includes('位审阅者'))
+    // The seat prompt is a tail user message; matching on `位独立审阅者` keeps
+    // this filter stable and still excludes the adjudicator (`里程碑裁决者`).
+    const p2ReviewerCalls = calls.filter(c => c.provider === 'p2'
+      && JSON.stringify(c.messages.at(-1) ?? '').includes('位独立审阅者'))
     assert.equal(p2ReviewerCalls.length, 1)
     // Adjudicator must receive material.facts (probe verdicts) in its messages!
-    const adjCall = calls.find(c => c.system.includes('裁决者'))
+    const adjCall = calls.find(c => JSON.stringify(c.messages.at(-1) ?? '').includes('裁决者'))
     assert.ok(adjCall !== undefined)
     const adjText = JSON.stringify(adjCall.messages)
     assert.match(adjText, /P1=pass/)

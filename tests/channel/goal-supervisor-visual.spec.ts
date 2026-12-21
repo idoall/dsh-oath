@@ -120,7 +120,7 @@ function milestoneFake(options: MilestoneFakeOptions = {}) {
               calls.witness += 1
               imageBlocks.push(imageBlocksOf(messages))
               payload = options.witnessPayload ?? WITNESS_ANSWER
-            } else if (system.includes('里程碑裁决者')) {
+            } else if (promptTextOf(messages).includes('里程碑裁决者')) {
               calls.adjudicator += 1
               payload = JSON.stringify({ verdict: 'pass', why: '一致通过', defects: [] })
             } else {
@@ -223,7 +223,7 @@ describe('visual witness', () => {
     try {
       await mkdir(join(root, 'docs'), { recursive: true })
       await writeFile(join(root, 'docs', 'shot.png'), PNG)
-      const seen: { images: number } = { images: 0 }
+      const seen: { images: number; sessionId?: unknown } = { images: 0 }
       const witness = await runVisualWitness({
         ctx: {
           get(name: string) {
@@ -239,11 +239,13 @@ describe('visual witness', () => {
               return {
                 prepareCall: async () => ({
                   config: { provider: 'p', model: 'm', temperature: 0, maxTokens: 2500 },
-                  stream: () => (async function* () {
+                  stream: (options: { sessionId?: unknown }) => (async function* () {
+                    seen.sessionId = options.sessionId
                     const body = JSON.stringify({
                       findings: [{ criterion: '截图里没有穿模', severity: 'warn', what: '左肩与衣摆交界处有明显穿插', where: '中央人物左肩' }],
                       summary: '整体干净，只有一处穿插',
                     })
+                    yield { type: 'usage', usage: { inputTokens: 10, outputTokens: 5, cacheReadTokens: 30, cacheWriteTokens: 0 } }
                     yield { type: 'text-delta', index: 0, text: body }
                     yield { type: 'block-end', index: 0, block: { type: 'text', text: body } }
                   })(),
@@ -257,7 +259,11 @@ describe('visual witness', () => {
         state: state({ visual: { enabled: true } }), task: task(), paths: ['docs/shot.png'], agent,
       })
       assert.equal(seen.images, 1)
+      assert.match(String(seen.sessionId), /^oath-witness-[0-9a-f]{24}$/, 'the witness uses a stable synthetic session id')
       assert.equal(witness?.result, 'ok')
+      assert.deepEqual(witness?.usage, {
+        inputTokens: 10, outputTokens: 5, cacheReadTokens: 30, cacheWriteTokens: 0, totalTokens: 45,
+      }, 'witness usage keeps cache buckets separate')
       if (witness?.result !== 'ok') throw new Error('expected an ok witness')
       assert.equal(witness.findings.length, 1)
       assert.equal(witness.findings[0]?.severity, 'warn')

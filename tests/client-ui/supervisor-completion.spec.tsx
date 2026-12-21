@@ -130,6 +130,37 @@ describe('SupervisorDock completion summary', () => {
     await m.unmount()
   })
 
+  test('completion summary shows cache hit rate and judge usage only when reported, never fabricating zero', async () => {
+    const m = await mountDock(summaryOf({
+      completionSummary: completionOf({
+        judgeUsage: {
+          inputTokens: 1_000, outputTokens: 50, cacheReadTokens: 9_000, cacheWriteTokens: 0, totalTokens: 10_050,
+        },
+      }),
+    }))
+    const hit = m.container.querySelector<HTMLElement>('[data-redline-completion-cache-hit] .redline-completion-metric-value')
+    assert.equal(hit?.textContent, '95.9%')
+    const judge = m.container.querySelector<HTMLElement>('[data-redline-completion-judge-tokens] .redline-completion-metric-value')
+    assert.equal(judge?.textContent, '10,050')
+    const judgeHit = m.container.querySelector<HTMLElement>('[data-redline-completion-judge-cache-hit] .redline-completion-metric-value')
+    assert.equal(judgeHit?.textContent, '90.0%')
+    await m.unmount()
+
+    const noJudge = await mountDock(summaryOf({ completionSummary: completionOf() }))
+    assert.equal(noJudge.container.querySelector('[data-redline-completion-judge-tokens]'), null,
+      'legacy/absent judge usage adds no judge metrics')
+    const hitNoJudge = noJudge.container.querySelector<HTMLElement>('[data-redline-completion-cache-hit] .redline-completion-metric-value')
+    assert.equal(hitNoJudge?.textContent, '95.9%')
+    await noJudge.unmount()
+
+    const unknown = await mountDock(summaryOf({
+      completionSummary: completionOf({ cacheReadTokens: undefined, cacheWriteTokens: undefined }),
+    }))
+    const hitUnknown = unknown.container.querySelector<HTMLElement>('[data-redline-completion-cache-hit] .redline-completion-metric-value')
+    assert.equal(hitUnknown?.textContent, '—', 'missing cache buckets render unknown, never 0%')
+    await unknown.unmount()
+  })
+
   test('incomplete summary shows the warning with missing count and renders missing rows without inventing zeros', async () => {
     const incomplete = completionOf({
       complete: false,
