@@ -143,5 +143,5 @@ dsh --profile web --dump-config
 - `docs/26-action-card-first.md`: the live backlog and decision record — Action Card first, panel cleanup deferred.
 - `docs/27-rule-enforcement-table.md`: which rule is enforced by which gate, which rules are only prose, and the size budget for the runtime skill text.
 - `docs/28-feature-point-card.md`: scope a supervised task by product feature points and their computed impact surface (coverage + out-of-scope gates), not by directory globs.
-- `docs/releases/v0.10.4.md`: current-version release notes.
+- `docs/releases/v0.11.0.md`: current-version release notes.
 - `UPSTREAM.md`: provenance and Apache-2.0 modification record.

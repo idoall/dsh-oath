@@ -12,8 +12,8 @@ const pkg = JSON.parse(read('package.json')) as {
 }
 
 describe('release metadata stays synchronized', () => {
-  test('publishes a fresh patch with the current DSH and Node baseline', () => {
-    assert.equal(pkg.version, '0.10.4')
+  test('publishes a fresh release with the current DSH and Node baseline', () => {
+    assert.equal(pkg.version, '0.11.0')
     // The range is owned by src/shared/version.ts; this test asserts the
     // RELEASE METADATA mirrors it, never a second literal.
     assert.ok(SUPPORTED_DSH_RANGE.startsWith(`>=${BASELINE_DSH_VERSION} `), 'baseline is the range lower bound')
@@ -40,7 +40,7 @@ describe('release metadata stays synchronized', () => {
     }
     const notes = read(`docs/releases/v${pkg.version}.md`)
     for (const locale of ['cn', 'en']) assert.ok(notes.includes(`<h3 id="${locale}-v${pkg.version}">`))
-    assert.ok(read('CHANGELOG.md').includes(`## [${pkg.version}] — 2026-12-20`))
+    assert.ok(read('CHANGELOG.md').includes(`## [${pkg.version}] — 2026-12-21`))
     // A pending release may be recorded, but only as an EXPLICIT unreleased
     // section with one frozen heading shape, and that section may never claim
     // anything was published, pushed or tagged.
