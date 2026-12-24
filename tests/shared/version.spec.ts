@@ -91,7 +91,7 @@ describe('meetsBaseline', () => {
 
 describe('exceedsSupportedUpperBound', () => {
   test('the supported line stays inside', () => {
-    for (const version of ['0.2.3-alpha.4', '0.3.0-alpha.1', '0.3.0-rc.4', '0.3.0', '0.3.0+build.1']) {
+    for (const version of ['0.2.3-alpha.4', '0.3.0-alpha.1', '0.3.0-rc.4', '0.3.0', '0.3.0+build.1', '0.3.9', '0.4.0-alpha.1', '0.4.0-rc.1', '0.4.0-alpha.1+build.1']) {
       assert.equal(exceedsSupportedUpperBound(version), false, version)
     }
   })
@@ -100,7 +100,7 @@ describe('exceedsSupportedUpperBound', () => {
     // 上界从区间派生（不在这里写第二份区间）：这些是**被观测到的版本**，
     // 它们的期望值来自「区间右开」这条契约。
     assert.equal(SUPPORTED_DSH_UPPER_BOUND, /^>=\S+\s+<(\S+)$/.exec(SUPPORTED_DSH_RANGE)?.[1])
-    for (const version of ['0.3.1-0', '0.3.1-alpha.1', '0.3.1', '0.3.2', '0.4.0', 'v0.3.1-0']) {
+    for (const version of ['0.4.0', '0.4.1-0', '0.4.1-alpha.1', '0.4.1', '0.5.0', 'v0.4.0']) {
       assert.equal(exceedsSupportedUpperBound(version), true, version)
     }
   })

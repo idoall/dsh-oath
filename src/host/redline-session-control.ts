@@ -49,6 +49,39 @@ export interface CarrierAgent extends RedlineModelAgent {
 
 interface CarrierAgentHandle { readonly agent: CarrierAgent; dispose(): Promise<void> }
 
+/** The workspace fields this bridge reads on DSH 0.2.x–0.4.x. */
+interface CarrierWorkspaceFace {
+  /** Legacy DSH before workspace storage v3. */
+  readonly path?: string
+  /** DSH 0.4+: the workspace owns this environment; its main directory is the workspace directory. */
+  readonly defaultEnvironmentId?: string
+  attachSession(id: string): Promise<void>
+}
+
+/** The environment face DSH 0.4 adds to the workspace registry. */
+interface CarrierEnvironmentStoreFace {
+  mainDirectory(id: string): string
+}
+
+/**
+ * Read a workspace's directory across the DSH workspace storage versions.
+ * DSH 0.4 removed `Workspace.path`; the same directory is the main directory
+ * of the workspace's default environment. Older DSH exposes it as `path`.
+ */
+function workspaceMainDirectoryOf(
+  registry: CarrierSessionControlContext['workspaceRegistry'],
+  workspace: CarrierWorkspaceFace,
+): string | undefined {
+  if (typeof workspace.path === 'string' && workspace.path !== '') return workspace.path
+  if (typeof workspace.defaultEnvironmentId !== 'string' || workspace.defaultEnvironmentId === '') return undefined
+  try {
+    const directory = registry.environments?.mainDirectory(workspace.defaultEnvironmentId)
+    return typeof directory === 'string' && directory !== '' ? directory : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export interface CarrierSessionControlContext {
   readonly agents: {
     get(id: string): CarrierAgent | undefined
@@ -69,7 +102,10 @@ export interface CarrierSessionControlContext {
      */
     observeSession?(id: string, options: { readonly projectionMode: 'all' }): Promise<unknown>
   }
-  readonly workspaceRegistry: { get(id: string): { readonly path?: string; attachSession(id: string): Promise<void> } | undefined }
+  readonly workspaceRegistry: {
+    get(id: string): CarrierWorkspaceFace | undefined
+    readonly environments?: CarrierEnvironmentStoreFace
+  }
   readonly sessionTitle: { rename(session: unknown, title: string): unknown }
   readonly sessions: { flush(session: unknown): Promise<boolean> }
   /**
@@ -1143,7 +1179,10 @@ export function createRedlineSessionControl(
       if (workspace === undefined) return { ok: false, state: 'unknown', cause: 'workspace-not-found' }
       // Membership is validated against the HEADER directory: the account is
       // recorded by project, not by the checkout the run currently works in.
-      if (workspace.path !== undefined && workspace.path !== headerCwd) {
+      // DSH 0.4 removed Workspace.path; its environment's main directory is
+      // the same workspace directory, so keep the check on both storage shapes.
+      const workspaceDirectory = workspaceMainDirectoryOf(ctx.workspaceRegistry, workspace)
+      if (workspaceDirectory !== undefined && workspaceDirectory !== headerCwd) {
         return { ok: false, state: 'unknown', cause: 'workspace-path-mismatch' }
       }
       try { await workspace.attachSession(SessionId(request.carrierId)) } catch (error) {

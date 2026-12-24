@@ -501,6 +501,54 @@ describe('carrier.start through the real host plugin route', () => {
     assert.equal(ops.flushes.length, 1)
   })
 
+  test('attaches using the DSH 0.4 default environment directory when Workspace.path is gone', async () => {
+    const ops = await boot()
+    const registry = ops.ctx.get('workspaceRegistry') as {
+      resolveByPath(path: string): Promise<{ id: string } | undefined>
+      get(id: string): { defaultEnvironmentId?: string; attachSession(id: string): Promise<void> } | undefined
+      environments?: { mainDirectory(id: string): string }
+    }
+    registry.resolveByPath = async (path) => (path === WORKSPACE_PATH ? { id: 'workspace-exact' } : undefined)
+    registry.environments = { mainDirectory: (id) => (id === 'env-main' ? WORKSPACE_PATH : '/workspace/other') }
+    registry.get = (id) => (id === 'workspace-exact'
+      ? { defaultEnvironmentId: 'env-main', async attachSession(sessionId: string) { ops.attachments.push(sessionId) } }
+      : undefined)
+    const preview = await plan(ops)
+    const started = value(await call(ops, {
+      op: 'carrier.start',
+      sessionId: ops.sessionId,
+      humanTask: '继续完成当前任务',
+      confirmationToken: preview.draftRevision,
+    }))
+    assert.deepEqual(ops.attachments, [started.carrierId])
+  })
+
+  test('refuses a DSH 0.4 workspace whose environment directory differs from the session header', async () => {
+    const ops = await boot()
+    const registry = ops.ctx.get('workspaceRegistry') as {
+      resolveByPath(path: string): Promise<{ id: string } | undefined>
+      get(id: string): { defaultEnvironmentId?: string; attachSession(id: string): Promise<void> } | undefined
+      environments?: { mainDirectory(id: string): string }
+    }
+    registry.resolveByPath = async (path) => (path === WORKSPACE_PATH ? { id: 'workspace-exact' } : undefined)
+    registry.environments = { mainDirectory: () => '/workspace/somewhere-else' }
+    registry.get = (id) => (id === 'workspace-exact'
+      ? { defaultEnvironmentId: 'env-other', async attachSession(sessionId: string) { ops.attachments.push(sessionId) } }
+      : undefined)
+    const preview = await plan(ops)
+    const reply = await call(ops, {
+      op: 'carrier.start',
+      sessionId: ops.sessionId,
+      humanTask: '继续完成当前任务',
+      confirmationToken: preview.draftRevision,
+    })
+    assert.equal(reply.ok, false, JSON.stringify(reply))
+    const error = reply.error as { code: string; message: string }
+    assert.equal(error.code, REDLINE_ERROR.internal)
+    assert.match(error.message, /workspace-path-mismatch/)
+    assert.deepEqual(ops.attachments, [])
+  })
+
   test('freezes the edited final bytes and selected model only into the new session', async () => {
     const ops = await boot()
     const preview = await plan(ops, '原任务')

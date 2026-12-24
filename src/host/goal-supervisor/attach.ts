@@ -817,7 +817,10 @@ export async function findRunForSession(
 }
 
 /**
- * One classified model-request failure, as `agent/request-error` delivers it.
+ * One classified model-request failure as the legacy `agent/request-error` event
+ * delivers it (DSH before 0.3.0-rc.4). The current `agent/request-finish` event
+ * carries the same failure under `reason.failure` and the provider under
+ * `config.provider`; {@link ExecutorRequestFinish} is the shape read for it.
  *
  * Only the fields this routing decision reads are typed: the host owns the real
  * payload shape, and `failure.code` is the provider-neutral value DSH tells
@@ -828,6 +831,17 @@ export interface ExecutorRequestFailure {
   readonly turn?: number
   readonly step?: number
   readonly failure?: { readonly code?: string; readonly message?: string }
+}
+
+/** One finished request attempt, as `agent/request-finish` delivers it. */
+export interface ExecutorRequestFinish {
+  readonly config?: { readonly provider?: string }
+  readonly turn?: number
+  readonly step?: number
+  readonly reason?: {
+    readonly kind?: string
+    readonly failure?: { readonly code?: string; readonly message?: string }
+  } | null
 }
 
 /** `{ kind: 'retry' }` hands the SAME step back to the loop; `undefined` delegates. */
@@ -875,10 +889,14 @@ export interface ExecutorFallbackTarget {
  * Switch the session to `executorFallback` when one failed model request is
  * recoverable, and retry that same step instead of letting it turn terminal.
  *
- * DSH runs `agent/request-error` as a waterfall after a failed model step closes
- * and before its turn closes: a listener that returns `{ kind: 'retry' }`
- * WITHOUT calling `next()` owns the recovery, so the loop retries the step and
- * no `agent/error` is emitted (which is what disarms the goal round driver).
+ * DSH 0.3.0-rc.4+ runs `agent/request-finish` as a waterfall after every model
+ * attempt, successful or not, and older hosts run `agent/request-error` only
+ * after a failed model step closes and before its turn closes. Both listeners
+ * are installed because this plugin supports both runtimes: a listener that
+ * returns `{ kind: 'retry' }` WITHOUT calling `next()` owns the recovery, so the
+ * loop retries the step and no `agent/error` is emitted (which is what disarms
+ * the goal round driver). On `agent/request-finish`, non-failure finish reasons
+ * delegate immediately so a successful attempt is never resent.
  *
  * Three rules keep that power from becoming a hot retry loop:
  *   - the switch is decided by `failureAction`, so an `AUTH`, an `INVALID_REQUEST`
@@ -904,19 +922,27 @@ export function installExecutorFallback(
   // (turn, step) keys that already consumed their one automatic switch. Bounded:
   // an unbounded set would grow with every step of a very long run.
   const switchedSteps = new Set<string>()
-  const off = agentCtx.on('agent/request-error', async (raw: unknown, next: unknown): Promise<RequestErrorAction> => {
+  const offs: Array<() => void> = []
+  const handle = async (raw: unknown, next: unknown): Promise<RequestErrorAction> => {
     const delegate = async (): Promise<RequestErrorAction> => (
       typeof next === 'function' ? await (next as RequestErrorNext)() as RequestErrorAction : undefined
     )
-    const payload = (raw ?? {}) as ExecutorRequestFailure
+    const payload = (raw ?? {}) as ExecutorRequestFailure & ExecutorRequestFinish
     const fallback = target.fallback()
     // Not configured: the listener stays registered but does nothing at all —
     // not even an audit line — so an ordinary run pays for no bookkeeping.
     if (fallback === undefined) return await delegate()
-    const code = typeof payload.failure?.code === 'string' ? payload.failure.code : ''
-    const provider = typeof payload.provider === 'string' && payload.provider !== ''
-      ? payload.provider
-      : target.current()?.provider ?? ''
+    const finish = typeof payload.reason === 'object' && payload.reason !== null ? payload.reason : undefined
+    // `agent/request-finish` fires for every attempt. Only a failed attempt may
+    // be retried; a successful response must go straight back to the loop.
+    if (finish !== undefined && finish.kind !== 'error' && finish.kind !== 'aborted') return await delegate()
+    const failure = finish === undefined ? payload.failure : finish.failure
+    const code = typeof failure?.code === 'string' ? failure.code : ''
+    const provider = typeof payload.config?.provider === 'string' && payload.config.provider !== ''
+      ? payload.config.provider
+      : typeof payload.provider === 'string' && payload.provider !== ''
+        ? payload.provider
+        : target.current()?.provider ?? ''
     const turn = typeof payload.turn === 'number' ? payload.turn : -1
     const step = typeof payload.step === 'number' ? payload.step : -1
     const current = target.current()
@@ -974,8 +1000,12 @@ export function installExecutorFallback(
       // the audit write lost a race would defeat the switch itself.
     }
     return { kind: 'retry' }
-  })
-  return typeof off === 'function' ? off as () => void : () => undefined
+  }
+  for (const event of ['agent/request-finish', 'agent/request-error'] as const) {
+    const off = agentCtx.on(event, handle)
+    if (typeof off === 'function') offs.push(off as () => void)
+  }
+  return () => { for (const off of offs.splice(0)) off() }
 }
 
 /**

@@ -1,6 +1,6 @@
 {
   "name": "dsh-oath",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Oath 守约 — keep long-running agents true to the goal: frozen objectives, deterministic acceptance, and scope guardrails. Independent fork of dsh-context (Apache-2.0 portions; provenance in UPSTREAM.md).",
   "icon": "icon.svg",
   "repository": {
@@ -17,7 +17,7 @@
   "type": "module",
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": ">=0.2.3-alpha.4 <0.3.1-0"
+    "dsh": ">=0.2.3-alpha.4 <0.4.0"
   },
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
@@ -98,11 +98,11 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.2.0-alpha.3 <5.0.0",
-    "@deepseek-ai/dsh-client-ui-primitives": ">=0.2.3-alpha.4 <0.3.1-0",
-    "@deepseek-ai/dsh-llm": ">=0.2.3-alpha.4 <0.3.1-0",
-    "@deepseek-ai/dsh-session": ">=0.2.3-alpha.4 <0.3.1-0",
-    "@deepseek-ai/dsh-session-projection": ">=0.2.3-alpha.4 <0.3.1-0",
-    "@deepseek-ai/dsh-settings": ">=0.2.3-alpha.4 <0.3.1-0",
+    "@deepseek-ai/dsh-client-ui-primitives": ">=0.2.3-alpha.4 <0.4.0",
+    "@deepseek-ai/dsh-llm": ">=0.2.3-alpha.4 <0.4.0",
+    "@deepseek-ai/dsh-session": ">=0.2.3-alpha.4 <0.4.0",
+    "@deepseek-ai/dsh-session-projection": ">=0.2.3-alpha.4 <0.4.0",
+    "@deepseek-ai/dsh-settings": ">=0.2.3-alpha.4 <0.4.0",
     "@deepseek-ai/schemastery": ">=3.20.0-alpha.3 <4.0.0",
     "react": "^18.3.1 || ^19.0.0",
     "react-dom": "^18.3.1 || ^19.0.0"

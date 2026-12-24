@@ -178,7 +178,7 @@ async function writeL1Card(home: string, sessionId: string, cwd: string, overrid
 }
 
 describe('L1 cold start recovery (U15)', () => {
-  test('re-mounts the frozen card and the request-error listener from the anchor card', async () => {
+  test('re-mounts the frozen card and the executor fallback listeners from the anchor card', async () => {
     const home = await homeDir()
     const cwd = await workspaceDir()
     const sessionId = 'session-anchor-u15-l1'
@@ -193,10 +193,12 @@ describe('L1 cold start recovery (U15)', () => {
       sections: agent.sections.length,
       contexts: agent.contexts.length,
       requestErrors: agent.hooks['agent/request-error']?.length ?? 0,
+      requestFinishes: agent.hooks['agent/request-finish']?.length ?? 0,
     }, {
       sections: 1,
       contexts: 0,
       requestErrors: 1,
+      requestFinishes: 1,
     })
     // v2 deleted the Side-Eval controller and its turn-stopping pull-back: an L1
     // session must not pay for either of them.
@@ -241,7 +243,7 @@ describe('L1 cold start recovery (U15)', () => {
     await watcher.created[0]!({ agent: { id: sessionId, session: { header: { cwd } }, ctx: agent.ctx } })
     assert.equal(agent.offs.length, 0, 'nothing is released while the session lives')
     watcher.disposed[0]!({ agent: { id: sessionId } })
-    assert.deepEqual([...agent.offs].sort(), ['agent/request-error', 'section'])
+    assert.deepEqual([...agent.offs].sort(), ['agent/request-error', 'agent/request-finish', 'section'])
   })
 
   test('re-routes one failed model request and persists activeExecutor onto the card', async () => {
@@ -266,10 +268,13 @@ describe('L1 cold start recovery (U15)', () => {
         },
       },
     })
-    const hook = agent.hooks['agent/request-error']?.[0]
+    const hook = agent.hooks['agent/request-finish']?.[0]
     assert.equal(typeof hook, 'function')
     let nextCalls = 0
-    const outcome = await hook!({ provider: 'primary-p', turn: 1, step: 1, failure: { code: 'RATE_LIMIT' } }, async () => { nextCalls += 1 })
+    const outcome = await hook!(
+      { config: { provider: 'primary-p' }, turn: 1, step: 1, reason: { kind: 'error', failure: { code: 'RATE_LIMIT' } } },
+      async () => { nextCalls += 1 },
+    )
     assert.deepEqual(outcome, { kind: 'retry' })
     assert.equal(nextCalls, 0)
     assert.deepEqual(selects, [{ provider: 'fallback-p', model: 'fallback-m', reasoningEffort: 'high' }])

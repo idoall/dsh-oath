@@ -8,11 +8,11 @@ import { SUPPORTED_DSH_RANGE, SUPPORTED_DSH_UPPER_BOUND } from '../../src/shared
 
 describe('versionNoticeOf', () => {
   test('warns once, naming the version, the upper bound and the next step', () => {
-    const notice = versionNoticeOf('0.4.0-alpha.1')
+    const notice = versionNoticeOf('0.4.1-alpha.1')
     assert.equal(typeof notice, 'string')
     const text = notice ?? ''
     assert.equal(text.includes('\n'), false, 'a load-time warning is ONE line')
-    assert.ok(text.includes('0.4.0-alpha.1'), 'who: the detected version')
+    assert.ok(text.includes('0.4.1-alpha.1'), 'who: the detected version')
     assert.ok(text.includes(SUPPORTED_DSH_UPPER_BOUND), 'why: the upper bound')
     assert.ok(text.includes(SUPPORTED_DSH_RANGE), 'why: the supported range')
     assert.match(text, /跳过/, 'consequence: DSH may skip the plugin')
@@ -24,7 +24,7 @@ describe('versionNoticeOf', () => {
   })
 
   test('stays silent inside the range, below the baseline, or when detection failed', () => {
-    for (const version of [undefined, '', '   ', '0.3.0-alpha.1', '0.2.3-alpha.4', '0.2.3-alpha.3', 'dev-build']) {
+    for (const version of [undefined, '', '   ', '0.3.0-alpha.1', '0.4.0-alpha.1', '0.4.0-rc.1', '0.2.3-alpha.4', '0.2.3-alpha.3', 'dev-build']) {
       assert.equal(versionNoticeOf(version), undefined, `must stay silent for ${String(version)}`)
     }
   })

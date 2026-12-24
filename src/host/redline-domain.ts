@@ -299,7 +299,7 @@ export interface CarrierSourceAgentFace extends RedlineModelAgent {
 }
 
 export interface CarrierWorkspaceRegistryFace {
-  resolveByPath?(path: string): Promise<{ readonly id: string; readonly path: string } | undefined>
+  resolveByPath?(path: string): Promise<{ readonly id: string } | undefined>
 }
 
 /** Optional human-written anchor: kept short, trimmed, and mirrored head+tail. */

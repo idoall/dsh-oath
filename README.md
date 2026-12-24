@@ -22,9 +22,9 @@
 
 > A DeepSeek Harness community plugin. It does not modify DSH source or rewrite the source session log.
 >
-> **Source version `0.11.0` — supports DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.3.1-0`<!-- dsh-range:end -->.** Built and regression-tested against <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->; the `0.3.0` prerelease line is supported since `0.10.1`. Node.js `^24.22.3 || >=26.13.1` is required.
+> **Source version `0.11.1` — supports DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0`<!-- dsh-range:end -->.** Built and regression-tested against <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->; the `0.4.0` prerelease line is supported. Node.js `^24.22.3 || >=26.13.1` is required.
 
-The supported range runs up to (but not including) `0.3.1`, including every `0.3.0` RC and the `0.3.0` final release. A new DSH RC on the `0.3.0` line does not require a new plugin release.
+The supported range ends just before `0.4.0`, so every `0.4.0` prerelease (`0.4.0-alpha.1`, `0.4.0-rc.1`, and later RCs) is included; the `0.4.0` final release and newer versions remain outside the declared range. A new DSH RC on the `0.4.0` line does not require a new plugin release.
 
 ## Why Oath
 
@@ -75,13 +75,13 @@ The screenshots below show the real Oath UI in the Chinese locale with example s
 
 ## Current status
 
-**Latest release.** `dsh-oath` `0.11.0` is available on npm and supports the DSH and Node.js versions listed above. Development happens on `dev`; `main` only receives released merges.
+**Latest release.** `dsh-oath` `0.11.1` is available on npm and supports the DSH and Node.js versions listed above. Development happens on `dev`; `main` only receives released merges.
 
 ## Install
 
-The released package is available from npm: `dsh plugin --profile web add dsh-oath@0.11.0` (or `dsh plugin --profile web add dsh-oath` to install the latest release). For local development, use the flow below.
+The released package is available from npm: `dsh plugin --profile web add dsh-oath@0.11.1` (or `dsh plugin --profile web add dsh-oath` to install the latest release). For local development, use the flow below.
 
-DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.3.1-0`<!-- dsh-range:end --> (minimum <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->) and Node.js `24.22.3+` (`26.13.1+` for the 26.x line) are required.
+DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0`<!-- dsh-range:end --> (minimum <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->) and Node.js `24.22.3+` (`26.13.1+` for the 26.x line) are required.
 
 Local development:
 

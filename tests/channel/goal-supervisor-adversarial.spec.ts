@@ -350,15 +350,15 @@ function fallbackHarness(options: {
     record: input => { records.push(input) },
     note: input => { notes.push(input.code + ':' + input.why) },
   })
-  const handler = handlers['agent/request-error']
-  assert.equal(typeof handler, 'function', 'installExecutorFallback 必须注册 agent/request-error')
+  const handler = handlers['agent/request-finish']
+  assert.equal(typeof handler, 'function', 'installExecutorFallback 必须注册 agent/request-finish')
   return { selects, records, notes, handler: handler! }
 }
 
 async function fireRequestError(handler: RequestHandler, code: string, turn = 1, step = 1): Promise<{ readonly outcome: unknown, readonly nextCalls: number }> {
   let nextCalls = 0
   const outcome = await handler(
-    { provider: 'exec-p', turn, step, failure: { code, message: code + ' from exec-p' } },
+    { config: { provider: 'exec-p' }, turn, step, reason: { kind: 'error', failure: { code, message: code + ' from exec-p' } } },
     async () => { nextCalls += 1; return undefined },
   )
   return { outcome, nextCalls }
@@ -402,8 +402,8 @@ async function mountSupervisor(cwd: string, runId: string): Promise<MountedSuper
     cwd,
     mirrorProbeMs: 50,
   })
-  const handler = handlers['agent/request-error']
-  assert.equal(typeof handler, 'function', 'attachSupervisor 必须注册 agent/request-error')
+  const handler = handlers['agent/request-finish']
+  assert.equal(typeof handler, 'function', 'attachSupervisor 必须注册 agent/request-finish')
   return {
     selects,
     goalCalls,
@@ -507,7 +507,7 @@ function bytesOf(text: string): number {
 }
 
 describe('A5 · 进程重启 + 上下文压缩（冷启不失忆）', () => {
-  test('L1：agent/created 重放后冻结卡 + request-error 回退全部重建', async () => {
+  test('L1：agent/created 重放后冻结卡 + request-finish 回退全部重建', async () => {
     const home = await homeDir()
     const cwd = await workspace()
     const sessionId = 'session-anchor-u20-l1'
@@ -533,7 +533,8 @@ describe('A5 · 进程重启 + 上下文压缩（冷启不失忆）', () => {
     // L1 只剩「不许自改目标卡」的工具规则与执行模型回退：session/event 与
     // turn-stopping 是已删除的旁路评估的观察面，冷启后不该再有。
     assert.equal(harness.hooks['session/event'], undefined)
-    assert.equal(harness.hooks['agent/request-error']?.length, 1)
+    assert.equal(harness.hooks['agent/request-finish']?.length, 1)
+    assert.equal(harness.hooks['agent/request-error']?.length, 1, 'legacy DSH listeners stay registered')
     assert.equal(harness.hooks['agent/turn-stopping'], undefined)
 
     const first = textOf(harness.sections[0])
@@ -576,7 +577,8 @@ describe('A5 · 进程重启 + 上下文压缩（冷启不失忆）', () => {
     assert.deepEqual(harness.sections.map(item => item.name), [RUNTIME_ANCHOR_NAME, 'dsh-oath:supervisor-rule'])
     assert.equal(harness.hooks['agent/pre-step']?.length, 1)
     assert.equal(harness.hooks['agent/turn-stopping']?.length, 1)
-    assert.equal(harness.hooks['agent/request-error']?.length, 1)
+    assert.equal(harness.hooks['agent/request-finish']?.length, 1)
+    assert.equal(harness.hooks['agent/request-error']?.length, 1, 'legacy DSH listeners stay registered')
     assert.equal(harness.hooks['session/event']?.length, 1)
 
     // v2：冷启不再有 state 块；run id 与当前任务由导航消息在任务切换时追加，

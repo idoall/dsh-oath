@@ -22,9 +22,9 @@
 
 > DeepSeek Harness 社区插件。它不修改 DSH 源码，也不改写来源会话日志。
 >
-> **源码版本 `0.11.0` — 支持 DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.3.1-0`<!-- dsh-range:end -->。** 使用 <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end --> 完成构建与回归测试；自 `0.10.1` 起支持 DSH `0.3.0` 的预发布版本；要求 Node.js `^24.22.3 || >=26.13.1`。
+> **源码版本 `0.11.1` — 支持 DSH <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0`<!-- dsh-range:end -->。** 使用 <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end --> 完成构建与回归测试；覆盖 DSH `0.4.0` 的预发布版本；要求 Node.js `^24.22.3 || >=26.13.1`。
 
-DSH 兼容范围截止到 `0.3.1` 之前，覆盖 `0.3.0` 的全部 RC 与正式版。官方在 `0.3.0` 线上继续发布新 RC 时，不需要跟着发新版插件。
+DSH 兼容范围截止到 `0.4.0` 之前，覆盖 `0.4.0` 的全部预发布版本（如 `0.4.0-alpha.1`、`0.4.0-rc.1` 及后续 RC）；`0.4.0` 正式版与更高版本暂不在声明范围内。官方在 `0.4.0` 线上继续发布新 RC 时，不需要跟着发新版插件。
 
 ## 为什么需要 Oath
 
@@ -75,13 +75,13 @@ Oath 以 DSH 插件的方式安装，不修改 DSH 源码，也不改写你已�
 
 ## 当前状态
 
-**最新发布。** npm 上的 `dsh-oath` 当前版本是 `0.11.0`，支持上方的 DSH 与 Node.js 版本要求。开发在 `dev` 进行，`main` 只接收正式发布的合并。
+**最新发布。** npm 上的 `dsh-oath` 当前版本是 `0.11.1`，支持上方的 DSH 与 Node.js 版本要求。开发在 `dev` 进行，`main` 只接收正式发布的合并。
 
 ## 安装
 
-npm 上的正式包已可直接安装：`dsh plugin --profile web add dsh-oath@0.11.0`（或 `dsh plugin --profile web add dsh-oath` 安装最新版）。本地开发仍使用下面的流程。
+npm 上的正式包已可直接安装：`dsh plugin --profile web add dsh-oath@0.11.1`（或 `dsh plugin --profile web add dsh-oath` 安装最新版）。本地开发仍使用下面的流程。
 
-需要 DeepSeek Harness <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.3.1-0`<!-- dsh-range:end -->（最低 <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->）以及 Node.js `24.22.3+`（26.x 系列为 `26.13.1+`）。
+需要 DeepSeek Harness <!-- dsh-range:start -->`>=0.2.3-alpha.4 <0.4.0`<!-- dsh-range:end -->（最低 <!-- dsh-baseline:start -->`0.2.3-alpha.4`<!-- dsh-baseline:end -->）以及 Node.js `24.22.3+`（26.x 系列为 `26.13.1+`）。
 
 本地开发：
 

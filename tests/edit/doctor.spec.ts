@@ -44,7 +44,7 @@ const facts = (over: Partial<DoctorFacts> = {}): DoctorFacts => ({
 
 describe('versionVerdictOf', () => {
   test('inside the range is supported', () => {
-    for (const version of ['0.2.3-alpha.4', '0.2.3', '0.3.0-alpha.1', '0.3.0-rc.4', '0.3.0']) {
+    for (const version of ['0.2.3-alpha.4', '0.2.3', '0.3.0-alpha.1', '0.3.0-rc.4', '0.3.0', '0.3.1-alpha.1', '0.3.9', '0.4.0-alpha.1', '0.4.0-rc.1']) {
       const verdict = versionVerdictOf(version)
       assert.equal(verdict.support, 'supported', version)
       assert.match(verdict.summary, /^支持：/, version)
@@ -53,7 +53,7 @@ describe('versionVerdictOf', () => {
   })
 
   test('above the upper bound is unsupported (the bundle-skip state)', () => {
-    for (const version of ['0.3.1-0', '0.3.1-alpha.1', '0.3.1', '0.3.2', '0.4.0']) {
+    for (const version of ['0.4.0', '0.4.1-0', '0.4.1-alpha.1', '0.4.1', '0.5.0']) {
       const verdict = versionVerdictOf(version)
       assert.equal(verdict.support, 'unsupported', version)
       assert.match(verdict.summary, /高于支持上限/, version)
@@ -147,7 +147,7 @@ describe('doctorReportOf', () => {
   })
 
   test('above the upper bound => exit 1 with an executable remedy naming the profile', () => {
-    const report = doctorReportOf(facts({ cliVersion: '0.4.0-alpha.1' }))
+    const report = doctorReportOf(facts({ cliVersion: '0.4.1-alpha.1' }))
     assert.equal(report.exitCode, 1)
     assert.equal(report.support, 'unsupported')
     assert.match(report.remedy.join('\n'), /dsh plugin --profile web add dsh-oath@latest/)
@@ -197,7 +197,7 @@ describe('doctorReportOf', () => {
   })
 
   test('disagreeing probes keep the PATH dsh as the judgement basis', () => {
-    const report = doctorReportOf(facts({ cliVersion: '0.4.0-alpha.1', runningVersion: '0.2.3-alpha.4' }))
+    const report = doctorReportOf(facts({ cliVersion: '0.4.1-alpha.1', runningVersion: '0.2.3-alpha.4' }))
     assert.equal(report.support, 'unsupported')
     assert.ok(report.facts.some(line => line.includes('两处版本不一致')))
   })

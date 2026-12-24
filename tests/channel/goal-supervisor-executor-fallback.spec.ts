@@ -3,10 +3,10 @@
  *
  * `executorFallback` used to be a config-only field: the ledger recorded it, the
  * card rendered it, and nothing ever moved the session onto it. DSH owns the
- * recovery seam (`agent/request-error`, a waterfall that runs before the failed
- * step closes), so the supervisor installs one listener there and retries the
- * SAME step on the fallback route instead of letting the failure become
- * terminal (which is what disarms the goal round driver).
+ * recovery seam (`agent/request-finish` since 0.3.0-rc.4, legacy
+ * `agent/request-error` on older hosts), so the supervisor installs listeners
+ * there and retries the SAME step on the fallback route instead of letting the
+ * failure become terminal (which is what disarms the goal round driver).
  *
  * The red-light assertions below are behavioral: no listener, no `model.select`,
  * no `executor.switched` event, and the failure handed back to the host.
@@ -125,22 +125,23 @@ async function mounted(cwd: string, runId: string, root: string): Promise<Mounte
     runId,
     cwd,
   })
-  const handler = handlers['agent/request-error']
+  const handler = handlers['agent/request-finish']
   return {
     attached,
     selects,
     goalCalls,
     handler: handler as Mounted['handler'],
     async fire(input) {
-      assert.equal(typeof handler, 'function', 'attachSupervisor must register an agent/request-error listener')
+      assert.equal(typeof handler, 'function', 'attachSupervisor must register an agent/request-finish listener')
+      assert.equal(typeof handlers['agent/request-error'], 'function', 'legacy hosts still need agent/request-error')
       let nextCalls = 0
       const outcome = await handler!(
         {
           agent,
           turn: input.turn ?? 1,
           step: input.step ?? 1,
-          provider: input.provider,
-          failure: { code: input.code, message: `${input.code} from ${input.provider}` },
+          config: { provider: input.provider },
+          reason: { kind: 'error', failure: { code: input.code, message: `${input.code} from ${input.provider}` } },
           retryPolicy: undefined,
           signal: new AbortController().signal,
         },
@@ -158,6 +159,21 @@ async function mounted(cwd: string, runId: string, root: string): Promise<Mounte
 }
 
 describe('goal-supervisor executor fallback', () => {
+  test('agent/request-finish with a successful reason delegates without switching', async () => {
+    const { cwd, runId, root } = await preparedWorkspace({ executor: PRIMARY, executorFallback: FALLBACK })
+    const mount = await mounted(cwd, runId, root)
+    let nextCalls = 0
+    const outcome = await mount.handler(
+      { config: { provider: 'p1' }, turn: 1, step: 1, reason: { kind: 'stop' } },
+      async () => { nextCalls += 1; return undefined },
+    )
+    assert.equal(outcome, undefined)
+    assert.equal(nextCalls, 1, 'a successful response is handed straight back to the loop')
+    assert.deepEqual(mount.selects, [])
+    const switched = (await mount.events()).filter(event => event.type === 'executor.switched')
+    assert.equal(switched.length, 0)
+  })
+
   test('auto-switches to executorFallback on RATE_LIMIT and retries the failed step', async () => {
     const { cwd, runId, root } = await preparedWorkspace({ executor: PRIMARY, executorFallback: FALLBACK_WITH_EFFORT })
     const mount = await mounted(cwd, runId, root)
@@ -305,12 +321,12 @@ describe('goal-supervisor executor fallback', () => {
     assert.match(audit[0]?.message ?? '', /run 非 active/)
   })
 
-  test('installExecutorFallback is the reusable seam the L1 attach will call', async () => {
+  test('installExecutorFallback supports request-finish and keeps the legacy request-error seam', async () => {
     const handlers: Record<string, (payload: unknown, next: () => Promise<unknown>) => Promise<unknown>> = {}
     const selects: ModelRoute[] = []
     const records: { from?: ModelRoute; to: ModelRoute; reason: string }[] = []
     installExecutorFallback(
-      { on: (name: string, handler: (payload: unknown, next: () => Promise<unknown>) => Promise<unknown>) => { handlers[name] = handler } } as never,
+      { on: (name: string, handler: (payload: unknown, next: () => Promise<unknown>) => Promise<unknown>) => { handlers[name] = handler; return () => undefined } } as never,
       { id: 'l1-session', model: { select: (selection: ModelRoute) => { selects.push(selection) } } } as never,
       {
         fallback: () => ({ provider: 'p3', model: 'm3' }),
@@ -318,14 +334,26 @@ describe('goal-supervisor executor fallback', () => {
         record: async (input) => { records.push({ from: input.from, to: input.to, reason: input.reason }) },
       },
     )
-    const handler = handlers['agent/request-error']
-    assert.equal(typeof handler, 'function')
-    const outcome = await handler!({ provider: 'p1', turn: 1, step: 1, failure: { code: 'SERVER' } }, async () => undefined)
+    const finishHandler = handlers['agent/request-finish']
+    const legacyHandler = handlers['agent/request-error']
+    assert.equal(typeof finishHandler, 'function', 'DSH 0.3.0-rc.4+ uses agent/request-finish')
+    assert.equal(typeof legacyHandler, 'function', 'older DSH still uses agent/request-error')
+    const outcome = await finishHandler!(
+      { config: { provider: 'p1' }, turn: 1, step: 1, reason: { kind: 'error', failure: { code: 'SERVER' } } },
+      async () => undefined,
+    )
     assert.deepEqual(outcome, { kind: 'retry' })
     assert.deepEqual(selects, [{ provider: 'p3', model: 'm3' }])
     assert.equal(records.length, 1)
     assert.equal(records[0]?.from?.provider, 'p1')
     assert.equal(records[0]?.to.provider, 'p3')
     assert.match(records[0]?.reason ?? '', /SERVER/)
+    const legacyOutcome = await legacyHandler!(
+      { provider: 'p1', turn: 1, step: 2, failure: { code: 'TIMEOUT' } },
+      async () => undefined,
+    )
+    assert.deepEqual(legacyOutcome, { kind: 'retry' })
+    assert.equal(records.length, 2, 'the legacy event still drives the same fallback')
+    assert.match(records[1]?.reason ?? '', /TIMEOUT/)
   })
 })
